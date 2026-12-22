@@ -1,7 +1,7 @@
 {
- "version": "0.3.5",
+ "version": "0.3.6",
  "built": "2026-12-22",
- "payload_sha": "3a60d7a91e5648b206fe4c5d7c28a00c03f448d89b2f6504edfbf2c28d900e3b",
+ "payload_sha": "8938696f930b358a6593c869b2c4120e22d7c18ed4b16931a125e80731cddc32",
  "steps": [
   {
    "id": "python",
@@ -745,7 +745,7 @@
    "mode": 420
   },
   "product.json": {
-   "sha256": "8bbf6b574a28de701ae86f00e35b3bbf1ba6508fe0559fe56a2e9106db32bb5c",
+   "sha256": "28d6ce004f9b70157a0a38229f2edaf5e3ecf6922c998bf7b27538c25d1f8e6e",
    "mode": 420
   },
   "kit/settings.default.json": {
@@ -753,7 +753,7 @@
    "mode": 420
   },
   "kit/plans/example-callouts.json": {
-   "sha256": "a8e7a9745a278c4fb80e470026dc53f5c07315b9bcdd47887e74b8faa31767f0",
+   "sha256": "1427d172e6e361bb5b556b06c551da55a71da7902c80e7c9a6691ef5b19f46e8",
    "mode": 420
   },
   "kit/plans/example-clip.json": {
@@ -981,7 +981,7 @@
    "mode": 493
   },
   "kit/scripts/sleek.py": {
-   "sha256": "7c3256de25ec376fb7225e25700edc00055a59c0bdaf54bf0cd7674dff1b8cb0",
+   "sha256": "1befe059cedf0f29c7f6268bcf43061ccbc01116c551d65fc5c8b485e4e684f6",
    "mode": 420
   },
   "kit/scripts/smoke_test.sh": {
@@ -1033,7 +1033,7 @@
    "mode": 420
   },
   "tool/launcher.sh": {
-   "sha256": "5a0b8cd66a283d5cee33c22b1320e40cec1cfac459c3712dead474c4fda1eb52",
+   "sha256": "8612a5e8390928e561a1c7a69046470f583b956cd3ac08ca18b8ae8cfbf67d63",
    "mode": 493
   },
   "tool/remove.sh": {

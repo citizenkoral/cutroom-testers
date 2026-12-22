@@ -22,9 +22,9 @@ from publish import publish, rendering_path, discard, RenderInvalid, refuse_if_a
 W, H = 1080, 1920
 STOP = set("a an the and or but so to of in on at for with from by is are was were be been it its it's that that's this these those you your you're i i'm me my we our they them their he she his her as if then than not no do does did just very really can could would should will gonna get got all any some what what's which who".split())
 PALETTES = {  # one accent family per brand; override with sleek.palette
-    "ryan":    {"a": "#F6D44A", "b": "#EAC11E", "c": "#F15B46", "k": "#11ACC5", "bg": "#07080b"},
-    "tell":    {"a": "#E9E4D8", "b": "#C9A45C", "c": "#E07A4F", "k": "#5FA8B8", "bg": "#08090b"},
-    "sherpas": {"a": "#7FD8E8", "b": "#11ACC5", "c": "#F15B46", "k": "#EAC11E", "bg": "#07090c"},
+    "gold":    {"a": "#F6D44A", "b": "#EAC11E", "c": "#F15B46", "k": "#11ACC5", "bg": "#07080b"},
+    "cream":    {"a": "#E9E4D8", "b": "#C9A45C", "c": "#E07A4F", "k": "#5FA8B8", "bg": "#08090b"},
+    "teal": {"a": "#7FD8E8", "b": "#11ACC5", "c": "#F15B46", "k": "#EAC11E", "bg": "#07090c"},
 }
 SFX = {  # role -> (earshot bank spec, apex s: the sound's peak lands on the cue)
     "whoosh": ("whoosh_fast/crisp", .131), "key": ("fit/key/lubed", .075), "click": ("click/soft", .004),
@@ -262,7 +262,7 @@ def main():
     scenes = resolve_scenes(SL.get("scenes", []), words, total)
     splits = [{"at": s["t0"], "end": s["t1"]} for s in scenes if (s.get("mode") or ("split" if s["type"] in ("comments", "hub") else "")) == "split"]
     if splits and not gallery:
-        bp["split"] = splits; bp["layout"] = "auto"; bp["stage"] = {"ratio": .5, "bg": PALETTES.get(SL.get("brand", "ryan"), PALETTES["ryan"])["bg"], **P.get("stage", {}), "speaker": "bottom"}
+        bp["split"] = splits; bp["layout"] = "auto"; bp["stage"] = {"ratio": .5, "bg": PALETTES.get(SL.get("brand", "gold"), PALETTES["gold"])["bg"], **P.get("stage", {}), "speaker": "bottom"}
         print(f"sleek: {len(splits)} split window(s) -> re-assembling with the speaker panel below the stage")
         assemble(bp)
     for s in scenes:
@@ -314,9 +314,9 @@ def main():
                 elif not h.get("header", h["type"] in ("prompt", "carousel", "hub")): hidden.append((w["t"], w["s"], h["type"]))
     print("CAPTION AUDIT: " + ("every spoken word is on screen" if not hidden else
           "said under a scene with no caption slot (the graphic must carry them, or add header:true): " + ", ".join(f"'{t}'@{s:.2f} ({k})" for t, s, k in hidden)))
-    brand = SL.get("brand", "ryan")
+    brand = SL.get("brand", "gold")
     job = {"fps_num": fps_num, "fps_den": fps_den, "frames": frames, "base": base_mp4, "out": os.path.join(work, "video.mp4"), "tmp": work,
-           "palette": {**PALETTES.get(brand, PALETTES["ryan"]), **SL.get("palette", {})},
+           "palette": {**PALETTES.get(brand, PALETTES["gold"]), **SL.get("palette", {})},
            "captions": {"y": cap_y, "maxW": 900, "scale": cap.get("scale", 1)}, "splitY": H // 2,
            "blocks": blocks, "scenes": fileurls(scenes, base_dir)}
     jp = os.path.join(work, "job.json"); json.dump(job, open(jp, "w"))

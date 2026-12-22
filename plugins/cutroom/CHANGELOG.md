@@ -2,6 +2,10 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.3.6 (December 22, 2026)
+
+- **No mix-up with the AI Edit Kit.** If you also have the free AI Edit Kit, "set up the editor" and "check my setup" now mean Cutting Room, and you are told that the older kit is on too.
+
 ## 0.3.5 (December 22, 2026)
 
 - **Play buttons start early enough.** When something was cut or added near a note, its play buttons now start just before that spot, so you see the change without moving the playhead.
