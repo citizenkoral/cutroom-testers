@@ -1,0 +1,1052 @@
+{
+ "version": "0.3.5",
+ "built": "2026-12-22",
+ "payload_sha": "3a60d7a91e5648b206fe4c5d7c28a00c03f448d89b2f6504edfbf2c28d900e3b",
+ "steps": [
+  {
+   "id": "python",
+   "kind": "bootstrap",
+   "title": "Python",
+   "files": [
+    {
+     "name": "cpython-3.12.16+20261211-aarch64-apple-darwin-install_only_stripped.tar.gz",
+     "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261211/cpython-3.12.16+20261211-aarch64-apple-darwin-install_only_stripped.tar.gz",
+     "sha256": "3bd0bed8be496ce15ab7cd4e6d0426a43d72c238c3e101a618f078b8204ce937",
+     "size": 22738866
+    }
+   ],
+   "disk_mb": 75
+  },
+  {
+   "id": "pylibs",
+   "kind": "pylibs",
+   "title": "Python libraries",
+   "files": [
+    {
+     "name": "numpy-2.0.2-cp312-cp312-macosx_11_0_arm64.whl",
+     "url": "https://files.pythonhosted.org/packages/46/92/1b8b8dee833f53cef3e0a3f69b2374467789e0bb7399689582314df02651/numpy-2.0.2-cp312-cp312-macosx_11_0_arm64.whl",
+     "sha256": "8df823f570d9adf0978347d1f926b2a867d5608f434a7cff7f7908c6570dcf5e",
+     "size": 13471835,
+     "title": "numpy"
+    },
+    {
+     "name": "pillow-10.4.0-cp312-cp312-macosx_11_0_arm64.whl",
+     "url": "https://files.pythonhosted.org/packages/e7/cf/5c558a0f247e0bf9cec92bff9b46ae6474dd736f6d906315e60e4075f737/pillow-10.4.0-cp312-cp312-macosx_11_0_arm64.whl",
+     "sha256": "866b6942a92f56300012f5fbac71f2d610312ee65e22f1aa2609e491284e5597",
+     "size": 3374980,
+     "title": "pillow"
+    },
+    {
+     "name": "scipy-1.13.1-cp312-cp312-macosx_12_0_arm64.whl",
+     "url": "https://files.pythonhosted.org/packages/dc/5a/2043a3bde1443d94014aaa41e0b50c39d046dda8360abd3b2a1d3f79907d/scipy-1.13.1-cp312-cp312-macosx_12_0_arm64.whl",
+     "sha256": "017367484ce5498445aade74b1d5ab377acdc65e27095155e448c88497755a5d",
+     "size": 30363348,
+     "title": "scipy"
+    },
+    {
+     "name": "opencv_python_headless-4.13.0.92-cp37-abi3-macosx_13_0_arm64.whl",
+     "url": "https://files.pythonhosted.org/packages/79/42/2310883be3b8826ac58c3f2787b9358a2d46923d61f88fedf930bc59c60c/opencv_python_headless-4.13.0.92-cp37-abi3-macosx_13_0_arm64.whl",
+     "sha256": "1a7d040ac656c11b8c38677cc8cccdc149f98535089dbe5b081e80a4e5903209",
+     "size": 46247192,
+     "title": "opencv-python-headless"
+    }
+   ],
+   "disk_mb": 305
+  },
+  {
+   "id": "node",
+   "kind": "node",
+   "title": "Node",
+   "files": [
+    {
+     "name": "node-v24.14.0-darwin-arm64.tar.xz",
+     "url": "https://nodejs.org/dist/v24.14.0/node-v24.14.0-darwin-arm64.tar.xz",
+     "sha256": "448f01d4dfa5a21d280cfbacf00abc22b51aad52f38db0f4886e0e5d00df541d",
+     "size": 26499716
+    }
+   ],
+   "disk_mb": 205
+  },
+  {
+   "id": "puppeteer",
+   "kind": "puppeteer",
+   "title": "Chrome driver",
+   "files": [
+    {
+     "name": "npm-@puppeteer__browsers-2.6.1.tgz",
+     "url": "https://registry.npmjs.org/@puppeteer/browsers/-/browsers-2.6.1.tgz",
+     "sha512": "aBSREisdsGH890S2rQqK82qmQYU3uFpSH8wcZWHgHzl3LfzsxAKbLNiAG9mO8v1Y0UICBeClICxPJvyr0rcuxg==",
+     "path": "node_modules/@puppeteer/browsers",
+     "size": 75774
+    },
+    {
+     "name": "npm-@tootallnate__quickjs-emscripten-0.23.0.tgz",
+     "url": "https://registry.npmjs.org/@tootallnate/quickjs-emscripten/-/quickjs-emscripten-0.23.0.tgz",
+     "sha512": "C5Mc6rdnsaJDjO3UpGW/CQTHtCKaYlScZTly4JIu97Jxo/odCiH0ITnDXSJPTOrEKk/ycSZ0AOgTmkDtkOsvIA==",
+     "path": "node_modules/@tootallnate/quickjs-emscripten",
+     "size": 663737
+    },
+    {
+     "name": "npm-@types__node-26.6.5.tgz",
+     "url": "https://registry.npmjs.org/@types/node/-/node-26.6.5.tgz",
+     "sha512": "uMzsv9stDdofIZBx4UGh4Z9ZgXnGC9seRDscilBcTHAeOFk67MZg/k9bWVfO+bk4qZmG+l52hRnLwUiH2LnJTg==",
+     "path": "node_modules/@types/node",
+     "size": 471079
+    },
+    {
+     "name": "npm-@types__yauzl-2.10.3.tgz",
+     "url": "https://registry.npmjs.org/@types/yauzl/-/yauzl-2.10.3.tgz",
+     "sha512": "oJoftv0LSuaDZE3Le4DbKX+KS9G36NzOeSap90UIK0yMA/NhKJhqlSGtNDORNRaIbQfzjXDrQa0ytJ6mNRGz/Q==",
+     "path": "node_modules/@types/yauzl",
+     "size": 2405
+    },
+    {
+     "name": "npm-agent-base-7.1.4.tgz",
+     "url": "https://registry.npmjs.org/agent-base/-/agent-base-7.1.4.tgz",
+     "sha512": "MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==",
+     "path": "node_modules/agent-base",
+     "size": 7812
+    },
+    {
+     "name": "npm-ansi-regex-5.0.1.tgz",
+     "url": "https://registry.npmjs.org/ansi-regex/-/ansi-regex-5.0.1.tgz",
+     "sha512": "quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==",
+     "path": "node_modules/ansi-regex",
+     "size": 2768
+    },
+    {
+     "name": "npm-ansi-styles-4.3.0.tgz",
+     "url": "https://registry.npmjs.org/ansi-styles/-/ansi-styles-4.3.0.tgz",
+     "sha512": "zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg==",
+     "path": "node_modules/ansi-styles",
+     "size": 5849
+    },
+    {
+     "name": "npm-ast-types-0.13.4.tgz",
+     "url": "https://registry.npmjs.org/ast-types/-/ast-types-0.13.4.tgz",
+     "sha512": "x1FCFnFifvYDDzTaLII71vG5uvDwgtmDTEVWAxrgeiR8VjMONcCXJx7E+USjDtHlwFmt9MysbqgF9b9Vjr6w+w==",
+     "path": "node_modules/ast-types",
+     "size": 71148
+    },
+    {
+     "name": "npm-b4a-1.9.0.tgz",
+     "url": "https://registry.npmjs.org/b4a/-/b4a-1.9.0.tgz",
+     "sha512": "dpfcF9fDNR6++cthXR67iyhgqWy9CBouAvIWhIntzBG6cvK/cnIPiZQjBwi/ZqjjBEDGfoNDtmB0kTjroOJ3pQ==",
+     "path": "node_modules/b4a",
+     "size": 10827
+    },
+    {
+     "name": "npm-bare-events-2.9.2.tgz",
+     "url": "https://registry.npmjs.org/bare-events/-/bare-events-2.9.2.tgz",
+     "sha512": "AIPKioV7/Y/8KfZ3AAhjPJxLLbY49S64Ym5DakZlUg75qQiTgUq9hEJoEwa4eUezPUlXRy/i5NpsKvo9jgKmoA==",
+     "path": "node_modules/bare-events",
+     "size": 9868
+    },
+    {
+     "name": "npm-bare-fs-4.8.4.tgz",
+     "url": "https://registry.npmjs.org/bare-fs/-/bare-fs-4.8.4.tgz",
+     "sha512": "MPC2eyrpbk3A873sK4y6rk+Iv4o2enxTjHZ8zH3HO0mjrpm5XjnguY2XmfidIsDV6vnjpbMBKUAJpV0ISD2SsQ==",
+     "path": "node_modules/bare-fs",
+     "size": 357399
+    },
+    {
+     "name": "npm-bare-path-3.1.2.tgz",
+     "url": "https://registry.npmjs.org/bare-path/-/bare-path-3.1.2.tgz",
+     "sha512": "ZyKbsuuqK6Ag0K8pX6V5Txq6XeJRvY+wXucnFGRjiyVYP9YWDpIQugk/b+enRYrEYBJaqLzghRQpXPMR7341Nw==",
+     "path": "node_modules/bare-path",
+     "size": 138452
+    },
+    {
+     "name": "npm-bare-stream-2.13.4.tgz",
+     "url": "https://registry.npmjs.org/bare-stream/-/bare-stream-2.13.4.tgz",
+     "sha512": "PcrQ8lVLbiJscNm1Kez+Yp4Gy4AHGcN1lzwjvf5NybWen7VvEgUfyfnXYJ2zNqWnzOfCb1Abq6lH8ti0syQszA==",
+     "path": "node_modules/bare-stream",
+     "size": 13459
+    },
+    {
+     "name": "npm-bare-url-2.5.5.tgz",
+     "url": "https://registry.npmjs.org/bare-url/-/bare-url-2.5.5.tgz",
+     "sha512": "iM9qJCruvpt2rPaLsrumVDru9pogI7PHziHIa9kTNRFt8C8HuSa+kI9kFezK+NvHEFnnz71rKGZ1EAilq/3V/Q==",
+     "path": "node_modules/bare-url",
+     "size": 1558139
+    },
+    {
+     "name": "npm-base64-js-1.5.1.tgz",
+     "url": "https://registry.npmjs.org/base64-js/-/base64-js-1.5.1.tgz",
+     "sha512": "AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==",
+     "path": "node_modules/base64-js",
+     "size": 4109
+    },
+    {
+     "name": "npm-basic-ftp-5.3.1.tgz",
+     "url": "https://registry.npmjs.org/basic-ftp/-/basic-ftp-5.3.1.tgz",
+     "sha512": "bopVNp6ugyA150DDuZfPFdt1KZ5a94ZDiwX4hMgZDzF+GttD80lEy8kj98kbyhLXnPvhtIo93mdnLIjpCAeeOw==",
+     "path": "node_modules/basic-ftp",
+     "size": 37763
+    },
+    {
+     "name": "npm-buffer-5.7.1.tgz",
+     "url": "https://registry.npmjs.org/buffer/-/buffer-5.7.1.tgz",
+     "sha512": "EHcyIPBQ4BSGlvjB16k5KgAJ27CIsHY/2JBmCRReo48y9rQ3MaUzWX3KVlBa4U7MyX02HdVj0K7C3WaB3ju7FQ==",
+     "path": "node_modules/buffer",
+     "size": 21239
+    },
+    {
+     "name": "npm-buffer-crc32-0.2.13.tgz",
+     "url": "https://registry.npmjs.org/buffer-crc32/-/buffer-crc32-0.2.13.tgz",
+     "sha512": "VO9Ht/+p3SN7SKWqcrgEzjGbRSJYTx+Q1pTQC0wrWqHx0vpJraQ6GtHx8tvcg1rlK1byhU5gccxgOgj7B0TDkQ==",
+     "path": "node_modules/buffer-crc32",
+     "size": 4167
+    },
+    {
+     "name": "npm-chromium-bidi-0.11.0.tgz",
+     "url": "https://registry.npmjs.org/chromium-bidi/-/chromium-bidi-0.11.0.tgz",
+     "sha512": "6CJWHkNRoyZyjV9Rwv2lYONZf1Xm0IuDyNq97nwSsxxP3wf5Bwy15K5rOvVKMtJ127jJBmxFUanSAOjgFRxgrA==",
+     "path": "node_modules/chromium-bidi",
+     "size": 791360
+    },
+    {
+     "name": "npm-cliui-8.0.1.tgz",
+     "url": "https://registry.npmjs.org/cliui/-/cliui-8.0.1.tgz",
+     "sha512": "BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==",
+     "path": "node_modules/cliui",
+     "size": 7907
+    },
+    {
+     "name": "npm-color-convert-2.0.1.tgz",
+     "url": "https://registry.npmjs.org/color-convert/-/color-convert-2.0.1.tgz",
+     "sha512": "RRECPsj7iu/xb5oKYcsFHSppFNnsj/52OVTRKb4zP5onXwVF3zVmmToNcOfGC+CRDpfK/U584fMg38ZHCaElKQ==",
+     "path": "node_modules/color-convert",
+     "size": 8996
+    },
+    {
+     "name": "npm-color-name-1.1.4.tgz",
+     "url": "https://registry.npmjs.org/color-name/-/color-name-1.1.4.tgz",
+     "sha512": "dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==",
+     "path": "node_modules/color-name",
+     "size": 2868
+    },
+    {
+     "name": "npm-data-uri-to-buffer-6.0.2.tgz",
+     "url": "https://registry.npmjs.org/data-uri-to-buffer/-/data-uri-to-buffer-6.0.2.tgz",
+     "sha512": "7hvf7/GW8e86rW0ptuwS3OcBGDjIi6SZva7hCyWC0yYry2cOPmLIjXAUHI6DK2HsnwJd9ifmt57i8eV2n4YNpw==",
+     "path": "node_modules/data-uri-to-buffer",
+     "size": 5039
+    },
+    {
+     "name": "npm-debug-4.4.3.tgz",
+     "url": "https://registry.npmjs.org/debug/-/debug-4.4.3.tgz",
+     "sha512": "RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
+     "path": "node_modules/debug",
+     "size": 13449
+    },
+    {
+     "name": "npm-degenerator-5.0.1.tgz",
+     "url": "https://registry.npmjs.org/degenerator/-/degenerator-5.0.1.tgz",
+     "sha512": "TllpMR/t0M5sqCXfj85i4XaAzxmS5tVA16dqvdkMwGmzI+dXLXnw3J+3Vdv7VKw+ThlTMboK6i9rnZ6Nntj5CQ==",
+     "path": "node_modules/degenerator",
+     "size": 8197
+    },
+    {
+     "name": "npm-devtools-protocol-0.0.1367902.tgz",
+     "url": "https://registry.npmjs.org/devtools-protocol/-/devtools-protocol-0.0.1367902.tgz",
+     "sha512": "XxtPuC3PGakY6PD7dG66/o8KwJ/LkH2/EKe19Dcw58w53dv4/vSQEkn/SzuyhHE2q4zPgCkxQBxus3VV4ql+Pg==",
+     "path": "node_modules/devtools-protocol",
+     "size": 475461
+    },
+    {
+     "name": "npm-emoji-regex-8.0.0.tgz",
+     "url": "https://registry.npmjs.org/emoji-regex/-/emoji-regex-8.0.0.tgz",
+     "sha512": "MSjYzcWNOA0ewAHpz0MxpYFvwg6yjy1NG3xteoqz644VCo/RPgnr1/GGt+ic3iJTzQ8Eu3TdM14SawnVUmGE6A==",
+     "path": "node_modules/emoji-regex",
+     "size": 6664
+    },
+    {
+     "name": "npm-end-of-stream-1.4.5.tgz",
+     "url": "https://registry.npmjs.org/end-of-stream/-/end-of-stream-1.4.5.tgz",
+     "sha512": "ooEGc6HP26xXq/N+GCGOT0JKCLDGrq2bQUZrQ7gyrJiZANJ/8YDTxTpQBXGMn+WbIQXNVpyWymm7KYVICQnyOg==",
+     "path": "node_modules/end-of-stream",
+     "size": 2429
+    },
+    {
+     "name": "npm-escalade-3.2.0.tgz",
+     "url": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
+     "sha512": "WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==",
+     "path": "node_modules/escalade",
+     "size": 4483
+    },
+    {
+     "name": "npm-escodegen-2.1.0.tgz",
+     "url": "https://registry.npmjs.org/escodegen/-/escodegen-2.1.0.tgz",
+     "sha512": "2NlIDTwUWJN0mRPQOdtQBzbUHvdGY2P1VXSyU83Q3xKxM7WHX2Ql8dKq782Q9TgQUNOLEzEYu9bzLNj1q88I5w==",
+     "path": "node_modules/escodegen",
+     "size": 20017
+    },
+    {
+     "name": "npm-esprima-4.0.1.tgz",
+     "url": "https://registry.npmjs.org/esprima/-/esprima-4.0.1.tgz",
+     "sha512": "eGuFFw7Upda+g4p+QHvnW0RyTX/SVeJBDM/gCtMARO0cLuT2HcEKnTPvhjV6aGeqrCB/sbNop0Kszm0jsaWU4A==",
+     "path": "node_modules/esprima",
+     "size": 52078
+    },
+    {
+     "name": "npm-estraverse-5.3.0.tgz",
+     "url": "https://registry.npmjs.org/estraverse/-/estraverse-5.3.0.tgz",
+     "sha512": "MMdARuVEQziNTeJD8DgMqmhwR11BRQ/cBP+pLtYdSTnf3MIO8fFeiINEbX36ZdNlfU/7A9f3gUw49B3oQsvwBA==",
+     "path": "node_modules/estraverse",
+     "size": 8052
+    },
+    {
+     "name": "npm-esutils-2.0.3.tgz",
+     "url": "https://registry.npmjs.org/esutils/-/esutils-2.0.3.tgz",
+     "sha512": "kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==",
+     "path": "node_modules/esutils",
+     "size": 9542
+    },
+    {
+     "name": "npm-events-universal-1.0.1.tgz",
+     "url": "https://registry.npmjs.org/events-universal/-/events-universal-1.0.1.tgz",
+     "sha512": "LUd5euvbMLpwOF8m6ivPCbhQeSiYVNb8Vs0fQ8QjXo0JTkEHpz8pxdQf0gStltaPpw0Cca8b39KxvK9cfKRiAw==",
+     "path": "node_modules/events-universal",
+     "size": 4669
+    },
+    {
+     "name": "npm-extract-zip-2.0.1.tgz",
+     "url": "https://registry.npmjs.org/extract-zip/-/extract-zip-2.0.1.tgz",
+     "sha512": "GDhU9ntwuKyGXdZBUgTIe+vXnWj0fppUEtMDL0+idd5Sta8TGpHssn/eusA9mrPr9qNDym6SxAYZjNvCn/9RBg==",
+     "path": "node_modules/extract-zip",
+     "size": 4361
+    },
+    {
+     "name": "npm-fast-fifo-1.3.2.tgz",
+     "url": "https://registry.npmjs.org/fast-fifo/-/fast-fifo-1.3.2.tgz",
+     "sha512": "/d9sfos4yxzpwkDkuN7k2SqFKtYNmCTzgfEpz82x34IM9/zc8KGxQoXg1liNC/izpRM/MBdt44Nmx41ZWqk+FQ==",
+     "path": "node_modules/fast-fifo",
+     "size": 2271
+    },
+    {
+     "name": "npm-fd-slicer-1.1.0.tgz",
+     "url": "https://registry.npmjs.org/fd-slicer/-/fd-slicer-1.1.0.tgz",
+     "sha512": "cE1qsB/VwyQozZ+q1dGxR8LBYNZeofhEdUNGSMbQD3Gw2lAzX9Zb3uIU6Ebc/Fmyjo9AWWfnn0AUCHqtevs/8g==",
+     "path": "node_modules/fd-slicer",
+     "size": 7516
+    },
+    {
+     "name": "npm-get-caller-file-2.0.5.tgz",
+     "url": "https://registry.npmjs.org/get-caller-file/-/get-caller-file-2.0.5.tgz",
+     "sha512": "DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg==",
+     "path": "node_modules/get-caller-file",
+     "size": 2383
+    },
+    {
+     "name": "npm-get-stream-5.2.0.tgz",
+     "url": "https://registry.npmjs.org/get-stream/-/get-stream-5.2.0.tgz",
+     "sha512": "nBF+F1rAZVCu/p7rjzgA+Yb4lfYXrpl7a6VmJrU8wF9I1CKvP/QwPNZHnOlwbTkY6dvtFIzFMSyQXbLoTQPRpA==",
+     "path": "node_modules/get-stream",
+     "size": 4356
+    },
+    {
+     "name": "npm-get-uri-6.0.5.tgz",
+     "url": "https://registry.npmjs.org/get-uri/-/get-uri-6.0.5.tgz",
+     "sha512": "b1O07XYq8eRuVzBNgJLstU6FYc1tS6wnMtF1I1D9lE8LxZSOGZ7LhxN54yPP6mGw5f2CkXY2BQUL9Fx41qvcIg==",
+     "path": "node_modules/get-uri",
+     "size": 13135
+    },
+    {
+     "name": "npm-http-proxy-agent-7.0.2.tgz",
+     "url": "https://registry.npmjs.org/http-proxy-agent/-/http-proxy-agent-7.0.2.tgz",
+     "sha512": "T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==",
+     "path": "node_modules/http-proxy-agent",
+     "size": 6290
+    },
+    {
+     "name": "npm-https-proxy-agent-7.0.6.tgz",
+     "url": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-7.0.6.tgz",
+     "sha512": "vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==",
+     "path": "node_modules/https-proxy-agent",
+     "size": 8998
+    },
+    {
+     "name": "npm-ieee754-1.2.1.tgz",
+     "url": "https://registry.npmjs.org/ieee754/-/ieee754-1.2.1.tgz",
+     "sha512": "dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==",
+     "path": "node_modules/ieee754",
+     "size": 2886
+    },
+    {
+     "name": "npm-ip-address-10.7.5.tgz",
+     "url": "https://registry.npmjs.org/ip-address/-/ip-address-10.7.5.tgz",
+     "sha512": "t2v0rkILYv9WXmSL7TpAaU3HXgaFYOPUcH3QHgwQ++gpJuH3bqyMy4Fvt/DJCTKwzH3Cf+bAp5W/mFL39KPLzA==",
+     "path": "node_modules/ip-address",
+     "size": 85503
+    },
+    {
+     "name": "npm-is-fullwidth-code-point-3.0.0.tgz",
+     "url": "https://registry.npmjs.org/is-fullwidth-code-point/-/is-fullwidth-code-point-3.0.0.tgz",
+     "sha512": "zymm5+u+sCsSWyD9qNaejV3DFvhCKclKdizYaJUuHA83RLjb7nSuGnddCHGv0hk+KY7BMAlsWeK4Ueg6EV6XQg==",
+     "path": "node_modules/is-fullwidth-code-point",
+     "size": 2169
+    },
+    {
+     "name": "npm-lru-cache-7.18.3.tgz",
+     "url": "https://registry.npmjs.org/lru-cache/-/lru-cache-7.18.3.tgz",
+     "sha512": "jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==",
+     "path": "node_modules/lru-cache",
+     "size": 35235
+    },
+    {
+     "name": "npm-mitt-3.0.1.tgz",
+     "url": "https://registry.npmjs.org/mitt/-/mitt-3.0.1.tgz",
+     "sha512": "vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==",
+     "path": "node_modules/mitt",
+     "size": 6147
+    },
+    {
+     "name": "npm-ms-2.1.3.tgz",
+     "url": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
+     "sha512": "6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
+     "path": "node_modules/ms",
+     "size": 2967
+    },
+    {
+     "name": "npm-netmask-2.1.1.tgz",
+     "url": "https://registry.npmjs.org/netmask/-/netmask-2.1.1.tgz",
+     "sha512": "eonl3sLUha+S1GzTPxychyhnUzKyeQkZ7jLjKrBagJgPla13F+uQ71HgpFefyHgqrjEbCPkDArxYsjY8/+gLKA==",
+     "path": "node_modules/netmask",
+     "size": 7449
+    },
+    {
+     "name": "npm-once-1.4.0.tgz",
+     "url": "https://registry.npmjs.org/once/-/once-1.4.0.tgz",
+     "sha512": "lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==",
+     "path": "node_modules/once",
+     "size": 1979
+    },
+    {
+     "name": "npm-pac-proxy-agent-7.2.0.tgz",
+     "url": "https://registry.npmjs.org/pac-proxy-agent/-/pac-proxy-agent-7.2.0.tgz",
+     "sha512": "TEB8ESquiLMc0lV8vcd5Ql/JAKAoyzHFXaStwjkzpOpC5Yv+pIzLfHvjTSdf3vpa2bMiUQrg9i6276yn8666aA==",
+     "path": "node_modules/pac-proxy-agent",
+     "size": 7840
+    },
+    {
+     "name": "npm-pac-resolver-7.0.1.tgz",
+     "url": "https://registry.npmjs.org/pac-resolver/-/pac-resolver-7.0.1.tgz",
+     "sha512": "5NPgf87AT2STgwa2ntRMr45jTKrYBGkVU36yT0ig/n/GMAa3oPqhZfIQ2kMEimReg0+t9kZViDVZ83qfVUlckg==",
+     "path": "node_modules/pac-resolver",
+     "size": 17446
+    },
+    {
+     "name": "npm-pend-1.2.0.tgz",
+     "url": "https://registry.npmjs.org/pend/-/pend-1.2.0.tgz",
+     "sha512": "F3asv42UuXchdzt+xXqfW1OGlVBe+mxa2mqI0pg5yAHZPvFmY3Y6drSf/GQ1A86WgWEN9Kzh/WrgKa6iGcHXLg==",
+     "path": "node_modules/pend",
+     "size": 2308
+    },
+    {
+     "name": "npm-progress-2.0.3.tgz",
+     "url": "https://registry.npmjs.org/progress/-/progress-2.0.3.tgz",
+     "sha512": "7PiHtLll5LdnKIMw100I+8xJXR5gW2QwWYkT6iJva0bXitZKa/XMrSbdmg3r2Xnaidz9Qumd0VPaMrZlF9V9sA==",
+     "path": "node_modules/progress",
+     "size": 6000
+    },
+    {
+     "name": "npm-proxy-agent-6.5.0.tgz",
+     "url": "https://registry.npmjs.org/proxy-agent/-/proxy-agent-6.5.0.tgz",
+     "sha512": "TmatMXdr2KlRiA2CyDu8GqR8EjahTG3aY3nXjdzFyoZbmB8hrBsTyMezhULIXKnC0jpfjlmiZ3+EaCzoInSu/A==",
+     "path": "node_modules/proxy-agent",
+     "size": 6244
+    },
+    {
+     "name": "npm-proxy-from-env-1.1.0.tgz",
+     "url": "https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-1.1.0.tgz",
+     "sha512": "D+zkORCbA9f1tdWRK0RaCR3GPv50cMxcrz4X8k5LTSUD1Dkw47mKJEZQNunItRTkWwgtaUSo1RVFRIG9ZXiFYg==",
+     "path": "node_modules/proxy-from-env",
+     "size": 7772
+    },
+    {
+     "name": "npm-pump-3.0.4.tgz",
+     "url": "https://registry.npmjs.org/pump/-/pump-3.0.4.tgz",
+     "sha512": "VS7sjc6KR7e1ukRFhQSY5LM2uBWAUPiOPa/A3mkKmiMwSmRFUITt0xuj+/lesgnCv+dPIEYlkzrcyXgquIHMcA==",
+     "path": "node_modules/pump",
+     "size": 3806
+    },
+    {
+     "name": "npm-puppeteer-core-23.11.1.tgz",
+     "url": "https://registry.npmjs.org/puppeteer-core/-/puppeteer-core-23.11.1.tgz",
+     "sha512": "3HZ2/7hdDKZvZQ7dhhITOUg4/wOrDRjyK2ZBllRB0ZCOi9u0cwq1ACHDjBB+nX+7+kltHjQvBRdeY7+W0T+7Gg==",
+     "path": "node_modules/puppeteer-core",
+     "size": 1250138
+    },
+    {
+     "name": "npm-require-directory-2.1.1.tgz",
+     "url": "https://registry.npmjs.org/require-directory/-/require-directory-2.1.1.tgz",
+     "sha512": "fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==",
+     "path": "node_modules/require-directory",
+     "size": 4372
+    },
+    {
+     "name": "npm-semver-7.8.5.tgz",
+     "url": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+     "sha512": "Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==",
+     "path": "node_modules/semver",
+     "size": 29399
+    },
+    {
+     "name": "npm-smart-buffer-4.2.0.tgz",
+     "url": "https://registry.npmjs.org/smart-buffer/-/smart-buffer-4.2.0.tgz",
+     "sha512": "94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==",
+     "path": "node_modules/smart-buffer",
+     "size": 21539
+    },
+    {
+     "name": "npm-socks-2.8.10.tgz",
+     "url": "https://registry.npmjs.org/socks/-/socks-2.8.10.tgz",
+     "sha512": "e0VyvkVTwVYViNovRkZ9aodhxVlyoMn7eJhVUPxZ+eK9P/7CBkxvvsBOHqFPEH416726W8tLXXXjKwqgTErrCQ==",
+     "path": "node_modules/socks",
+     "size": 29738
+    },
+    {
+     "name": "npm-socks-proxy-agent-8.0.5.tgz",
+     "url": "https://registry.npmjs.org/socks-proxy-agent/-/socks-proxy-agent-8.0.5.tgz",
+     "sha512": "HehCEsotFqbPW9sJ8WVYB6UbmIMv7kUUORIF2Nncq4VQvBfNBLibW9YZR5dlYCSUhwcD628pRllm7n+E+YTzJw==",
+     "path": "node_modules/socks-proxy-agent",
+     "size": 6814
+    },
+    {
+     "name": "npm-source-map-0.6.1.tgz",
+     "url": "https://registry.npmjs.org/source-map/-/source-map-0.6.1.tgz",
+     "sha512": "UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==",
+     "path": "node_modules/source-map",
+     "size": 199644
+    },
+    {
+     "name": "npm-streamx-2.28.1.tgz",
+     "url": "https://registry.npmjs.org/streamx/-/streamx-2.28.1.tgz",
+     "sha512": "zEzXb0s5Cds7tqMH6rhZ05lcJydCWiQPEwiNngVqzsxCc962vLY4Uw+mW7od8kDH258k2Uz/JrOkdIAAhSh9VA==",
+     "path": "node_modules/streamx",
+     "size": 15026
+    },
+    {
+     "name": "npm-string-width-4.2.3.tgz",
+     "url": "https://registry.npmjs.org/string-width/-/string-width-4.2.3.tgz",
+     "sha512": "wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==",
+     "path": "node_modules/string-width",
+     "size": 2383
+    },
+    {
+     "name": "npm-strip-ansi-6.0.1.tgz",
+     "url": "https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz",
+     "sha512": "Y38VPSHcqkFrCpFnQ9vuSXmquuv5oXOKpGeT6aGrr3o3Gc9AlVa6JBfUSOCnbxGGZF+/0ooI7KrPuUSztUdU5A==",
+     "path": "node_modules/strip-ansi",
+     "size": 2041
+    },
+    {
+     "name": "npm-tar-fs-3.1.3.tgz",
+     "url": "https://registry.npmjs.org/tar-fs/-/tar-fs-3.1.3.tgz",
+     "sha512": "/hU4AXnIdZu+Gvl1pk0oI5f5HxWsCJRtY2aFaJdk9VvyL48DWU6iU5WAIPG+wIi1YvWA6eTJvIviP/tMAZZNwQ==",
+     "path": "node_modules/tar-fs",
+     "size": 5973
+    },
+    {
+     "name": "npm-tar-stream-3.2.2.tgz",
+     "url": "https://registry.npmjs.org/tar-stream/-/tar-stream-3.2.2.tgz",
+     "sha512": "+8NeqHRjQWH9nYlwo2gamAMImZCVzI4UoEgDpWorBt9OEfppiZn+uSkskzQKPWIZyji/C8fpWO7u69G0DX0tbg==",
+     "path": "node_modules/tar-stream",
+     "size": 10375
+    },
+    {
+     "name": "npm-teex-1.0.1.tgz",
+     "url": "https://registry.npmjs.org/teex/-/teex-1.0.1.tgz",
+     "sha512": "eYE6iEI62Ni1H8oIa7KlDU6uQBtqr4Eajni3wX7rpfXD8ysFx8z0+dri+KWEPWpBsxXfxu58x/0jvTVT1ekOSg==",
+     "path": "node_modules/teex",
+     "size": 2153
+    },
+    {
+     "name": "npm-text-decoder-1.2.7.tgz",
+     "url": "https://registry.npmjs.org/text-decoder/-/text-decoder-1.2.7.tgz",
+     "sha512": "vlLytXkeP4xvEq2otHeJfSQIRyWxo/oZGEbXrtEEF9Hnmrdly59sUbzZ/QgyWuLYHctCHxFF4tRQZNQ9k60ExQ==",
+     "path": "node_modules/text-decoder",
+     "size": 6277
+    },
+    {
+     "name": "npm-through-2.3.8.tgz",
+     "url": "https://registry.npmjs.org/through/-/through-2.3.8.tgz",
+     "sha512": "w89qg7PI8wAdvX60bMDP+bFoD5Dvhm9oLheFp5O4a2QF0cSBGsBX4qZmadPMvVqlLJBBci+WqGGOAPvcDeNSVg==",
+     "path": "node_modules/through",
+     "size": 4468
+    },
+    {
+     "name": "npm-tslib-2.8.1.tgz",
+     "url": "https://registry.npmjs.org/tslib/-/tslib-2.8.1.tgz",
+     "sha512": "oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==",
+     "path": "node_modules/tslib",
+     "size": 18477
+    },
+    {
+     "name": "npm-typed-query-selector-2.12.3.tgz",
+     "url": "https://registry.npmjs.org/typed-query-selector/-/typed-query-selector-2.12.3.tgz",
+     "sha512": "/dtuMZyutHLlrxWhhC1uib00ELUr2dZ8C9B8YzZYsJmeE3V56OxRblrSM2UaF142pcMtak7ehZ6+poWGeehNIg==",
+     "path": "node_modules/typed-query-selector",
+     "size": 6554
+    },
+    {
+     "name": "npm-unbzip2-stream-1.4.3.tgz",
+     "url": "https://registry.npmjs.org/unbzip2-stream/-/unbzip2-stream-1.4.3.tgz",
+     "sha512": "mlExGW4w71ebDJviH16lQLtZS32VKqsSfk80GCfUlwT/4/hNRFsoscrF/c++9xinkMzECL1uL9DDwXqFWkruPg==",
+     "path": "node_modules/unbzip2-stream",
+     "size": 35112
+    },
+    {
+     "name": "npm-undici-types-8.9.0.tgz",
+     "url": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+     "sha512": "KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==",
+     "path": "node_modules/undici-types",
+     "size": 29764
+    },
+    {
+     "name": "npm-wrap-ansi-7.0.0.tgz",
+     "url": "https://registry.npmjs.org/wrap-ansi/-/wrap-ansi-7.0.0.tgz",
+     "sha512": "YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==",
+     "path": "node_modules/wrap-ansi",
+     "size": 4317
+    },
+    {
+     "name": "npm-wrappy-1.0.2.tgz",
+     "url": "https://registry.npmjs.org/wrappy/-/wrappy-1.0.2.tgz",
+     "sha512": "l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==",
+     "path": "node_modules/wrappy",
+     "size": 1676
+    },
+    {
+     "name": "npm-ws-8.22.0.tgz",
+     "url": "https://registry.npmjs.org/ws/-/ws-8.22.0.tgz",
+     "sha512": "Ydggc987+RO0AnWtZ/7Wq9FtNvcrL1b/RO0ud9mWjUPgDrsAAwQSF51sm2hm1XofbU/4jkpGEsLFsZZxU+1DOg==",
+     "path": "node_modules/ws",
+     "size": 35094
+    },
+    {
+     "name": "npm-y18n-5.0.8.tgz",
+     "url": "https://registry.npmjs.org/y18n/-/y18n-5.0.8.tgz",
+     "sha512": "0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==",
+     "path": "node_modules/y18n",
+     "size": 6157
+    },
+    {
+     "name": "npm-yargs-17.7.3.tgz",
+     "url": "https://registry.npmjs.org/yargs/-/yargs-17.7.3.tgz",
+     "sha512": "GZtjxm/J/4TSxuL3FNYjCmLktBTnIw/rVmKSIyKeYAZpmJB2ig9VauCC5xsa82GNKVKDAqpOn3KVzNt0zmrU0g==",
+     "path": "node_modules/yargs",
+     "size": 73972
+    },
+    {
+     "name": "npm-yargs-parser-21.1.1.tgz",
+     "url": "https://registry.npmjs.org/yargs-parser/-/yargs-parser-21.1.1.tgz",
+     "sha512": "tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw==",
+     "path": "node_modules/yargs-parser",
+     "size": 28613
+    },
+    {
+     "name": "npm-yauzl-2.10.0.tgz",
+     "url": "https://registry.npmjs.org/yauzl/-/yauzl-2.10.0.tgz",
+     "sha512": "p4a9I6X6nu6IhoGmBqAcbJy1mlC4j27vEPZX9F4L4/vZT3Lyq1VkFHw/V/PUcB9Buo+DG3iHkT0x3Qya58zc3g==",
+     "path": "node_modules/yauzl",
+     "size": 18697
+    },
+    {
+     "name": "npm-zod-3.23.8.tgz",
+     "url": "https://registry.npmjs.org/zod/-/zod-3.23.8.tgz",
+     "sha512": "XBx9AXhXktjUqnepgTiE5flcKIYWi/rme0Eaj+5Y0lftuGBq+jyRu/md4WnuxqgP1ubdpNCsYEYPxrzVHD8d6g==",
+     "path": "node_modules/zod",
+     "size": 115982
+    }
+   ],
+   "disk_mb": 50
+  },
+  {
+   "id": "ffmpeg",
+   "kind": "ffmpeg",
+   "title": "ffmpeg",
+   "files": [
+    {
+     "name": "ffmpeg-9.1-macos-arm64.zip",
+     "url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffmpeg.zip",
+     "sha256": "1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1",
+     "size": 28623086,
+     "bin": "ffmpeg"
+    },
+    {
+     "name": "ffprobe-9.1-macos-arm64.zip",
+     "url": "https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1/ffprobe.zip",
+     "sha256": "6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd",
+     "size": 28541295,
+     "bin": "ffprobe"
+    }
+   ],
+   "disk_mb": 130
+  },
+  {
+   "id": "whisper",
+   "kind": "whisper",
+   "title": "Transcriber",
+   "files": [],
+   "disk_mb": 8,
+   "version": "1.9.6"
+  },
+  {
+   "id": "models",
+   "kind": "models",
+   "title": "Speech model",
+   "files": [
+    {
+     "name": "ggml-small.en.bin",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en.bin",
+     "sha256": "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d",
+     "size": 487614201,
+     "dest": "ggml-small.en.bin",
+     "title": "speech model"
+    },
+    {
+     "name": "ggml-silero-v5.1.2.bin",
+     "url": "https://huggingface.co/ggml-org/whisper-vad/resolve/9ffd54a1e1ee413ddf265af9913beaf518d1639b/ggml-silero-v5.1.2.bin",
+     "sha256": "29940d98d42b91fbd05ce489f3ecf7c72f0a42f027e4875919a28fb4c04ea2cf",
+     "size": 885098,
+     "dest": "ggml-silero-v5.1.2.bin",
+     "title": "pause detector"
+    }
+   ],
+   "disk_mb": 470
+  },
+  {
+   "id": "chrome",
+   "kind": "chrome",
+   "title": "Chrome",
+   "files": [
+    {
+     "name": "chrome-for-testing-159.0.8154.59-mac-arm64.zip",
+     "url": "https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.59/mac-arm64/chrome-mac-arm64.zip",
+     "sha256": "f5ee4cd641f1c3b0b15ec3f5126881fc08a9bf61a35c84b869379c842b6da0b4",
+     "size": 201375010
+    }
+   ],
+   "disk_mb": 380
+  },
+  {
+   "id": "app",
+   "kind": "app",
+   "title": "Cutting Room's own files and your settings",
+   "files": [],
+   "disk_mb": 15
+  }
+ ],
+ "payload_files": {
+  "bootstrap.env": {
+   "sha256": "ef3c99725f831fffd9f34fdafff32fac68155a261b0c8b07ed55308c1e811956",
+   "mode": 420
+  },
+  "product.json": {
+   "sha256": "8bbf6b574a28de701ae86f00e35b3bbf1ba6508fe0559fe56a2e9106db32bb5c",
+   "mode": 420
+  },
+  "kit/settings.default.json": {
+   "sha256": "7674cfe8d0687154e215d3835dd962f835713a2c96f627654918a6051f9720dd",
+   "mode": 420
+  },
+  "kit/plans/example-callouts.json": {
+   "sha256": "a8e7a9745a278c4fb80e470026dc53f5c07315b9bcdd47887e74b8faa31767f0",
+   "mode": 420
+  },
+  "kit/plans/example-clip.json": {
+   "sha256": "0818f6649fc99aa6050676afb25b697db8f2cf175161c58141b0d09bf291e254",
+   "mode": 420
+  },
+  "kit/plans/example-effects.json": {
+   "sha256": "c58454763fcb16adf0a613f9683e98ad1dbbe9d38bdb2153a2e2bb0e6df37f1a",
+   "mode": 420
+  },
+  "kit/sfx/ding.wav": {
+   "sha256": "73ae451dad58fd4f894893b2859274a55ead186e9f73467e67b9de01486b7237",
+   "mode": 420
+  },
+  "kit/sfx/drop-synth.wav": {
+   "sha256": "7898759b85f1cfcbd01397cfe001395a740d7f67d10013f5154f748f488557c3",
+   "mode": 420
+  },
+  "kit/sfx/drop.wav": {
+   "sha256": "7898759b85f1cfcbd01397cfe001395a740d7f67d10013f5154f748f488557c3",
+   "mode": 420
+  },
+  "kit/sfx/paper-synth.wav": {
+   "sha256": "8095e54cf5ef0f1a7b6c7be71c61d643d3e11c4eaa3f7e9376eb56f8a1b19be1",
+   "mode": 420
+  },
+  "kit/sfx/paper.wav": {
+   "sha256": "8095e54cf5ef0f1a7b6c7be71c61d643d3e11c4eaa3f7e9376eb56f8a1b19be1",
+   "mode": 420
+  },
+  "kit/sfx/pop.wav": {
+   "sha256": "f851ecdf8f1ba556e7c2d4667ddd3c0f902170101ee2a97fb3958094a923c123",
+   "mode": 420
+  },
+  "kit/sfx/scribble-synth.wav": {
+   "sha256": "7d20c396df343c65570bd73c64a62247a3e42ca071847b472d77776160bfcf8a",
+   "mode": 420
+  },
+  "kit/sfx/scribble.wav": {
+   "sha256": "7d20c396df343c65570bd73c64a62247a3e42ca071847b472d77776160bfcf8a",
+   "mode": 420
+  },
+  "kit/sfx/swoosh.wav": {
+   "sha256": "007f5110b90ccc9176af9816f9a9d04953cc3d4b7527b9d71ff3481b9702b63b",
+   "mode": 420
+  },
+  "kit/sfx/tick.wav": {
+   "sha256": "204cd0560b3f152a53f3bfe720a54d369f430d2ba84bdc1218fc0018d29e1d7e",
+   "mode": 420
+  },
+  "kit/sfx/whoosh.wav": {
+   "sha256": "007f5110b90ccc9176af9816f9a9d04953cc3d4b7527b9d71ff3481b9702b63b",
+   "mode": 420
+  },
+  "kit/review/locks.py": {
+   "sha256": "281fea76662c62ba14efd25315211394d86bc590583d96bb3f4903ea01820262",
+   "mode": 420
+  },
+  "kit/review/notes.py": {
+   "sha256": "cfa9f5367284c34d16ac8e8ecf157e21b58bced50248e634e8c5451cfad10ac4",
+   "mode": 420
+  },
+  "kit/review/quick.py": {
+   "sha256": "94112426876a5c6f2b7a8a9ab972b4c4781bbee2726233e19aff82fdce871dcc",
+   "mode": 420
+  },
+  "kit/review/server.py": {
+   "sha256": "d1c24f3d6c7e4b277c21733c49d19720f0750d8ce95ef649cd874f9921698d95",
+   "mode": 420
+  },
+  "kit/review/style_check.py": {
+   "sha256": "0586960ae9da583bf690d50a76409dbbe84ba37e301d3c38d6b3a28aade141ce",
+   "mode": 420
+  },
+  "kit/review/swap.py": {
+   "sha256": "20558665d623015fda73f4973cc78e597ed8e02a52a0076457954e8bba4674b7",
+   "mode": 420
+  },
+  "kit/review/verify.py": {
+   "sha256": "f56bf13af602b2fa84933964601d43e5c3ed3fc09f509d1f17cb025bfd52d07a",
+   "mode": 420
+  },
+  "kit/review/web/app.css": {
+   "sha256": "4f173e46be26d8ab56dbd7a77f65ee6d54168f4c8c960200a47885f79d63b67f",
+   "mode": 420
+  },
+  "kit/review/web/app.js": {
+   "sha256": "cc39718d14c1ea1b510bac9502c99617ea7e7f0adf6abd33a7e8723c0452e426",
+   "mode": 420
+  },
+  "kit/review/web/index.html": {
+   "sha256": "71c3d6691a93e0daed7a90620212b80a3a5e140bd5bbd2bb4ac5b52271e3ca09",
+   "mode": 420
+  },
+  "kit/scripts/archive.py": {
+   "sha256": "1a2f7ec05121853cca11ef780978f1e2d3aefe157af89acad964fe8e14be7cdf",
+   "mode": 493
+  },
+  "kit/scripts/assemble.py": {
+   "sha256": "5014fe9caa486f6593404469f701b21d9139ac6234f59d70dfcbed4801f58198",
+   "mode": 493
+  },
+  "kit/scripts/broll.sh": {
+   "sha256": "a6e7d9a323b7f20da72b2be9cc3d54b00df05c8dd85f767830d7cf283ff3615f",
+   "mode": 493
+  },
+  "kit/scripts/clean_mask.py": {
+   "sha256": "fda397474e07e9abd7ff22f37dccd812cd00675244bf24f225cce22ff073fd1d",
+   "mode": 493
+  },
+  "kit/scripts/cutout.sh": {
+   "sha256": "ee81baa0b07c30b68a5b331e616ae49b90cff3d3ecfe6c74e5d88b6da23425df",
+   "mode": 493
+  },
+  "kit/scripts/draw.py": {
+   "sha256": "8145b8576a7330dfa9fb359a713163c0f1c9951044a02d33986382ade82a1bd2",
+   "mode": 420
+  },
+  "kit/scripts/edits_home.py": {
+   "sha256": "5478ec3b5fd346d7cf42ca51f961d1f643f034a7cd7a2a2e229d15c92f3785cc",
+   "mode": 493
+  },
+  "kit/scripts/face_check.py": {
+   "sha256": "20513b0ea3c16906dfa082fa7d890d6fbc89cef1494967b937430adbab4e5822",
+   "mode": 420
+  },
+  "kit/scripts/face_rects": {
+   "sha256": "7f4298a93335dbf4c489827035b04383bd8eeb74f4d0aa0de019f3c72277542f",
+   "mode": 493
+  },
+  "kit/scripts/face_rects.swift": {
+   "sha256": "ecdb56d3a4b2afb3bb839e4639b597b406542a7290868feaa2eaa0a5c8f8e433",
+   "mode": 420
+  },
+  "kit/scripts/framing.py": {
+   "sha256": "870390f1b020d44653d4b421f25543c44dfe82a553149aa718a9b49d1cc26299",
+   "mode": 493
+  },
+  "kit/scripts/giphy.py": {
+   "sha256": "9d812152a0b6778032e3c1f07b48988056de8ff76a9bf6ec6de967d9f58031e8",
+   "mode": 493
+  },
+  "kit/scripts/normalize_words.py": {
+   "sha256": "f456f48feaa80aa8bd81035bf6051dcc60efbd201c6ddc9693f2324f572b3539",
+   "mode": 493
+  },
+  "kit/scripts/pacing.py": {
+   "sha256": "6e124582e4e45a157e96e09172961ea2604a5abe8cbbb285fbab48a769be044e",
+   "mode": 420
+  },
+  "kit/scripts/package-lock.json": {
+   "sha256": "cae0c215db7830a1af0c2eef7d1944596d700814e80a3b38788225438adab83d",
+   "mode": 420
+  },
+  "kit/scripts/package.json": {
+   "sha256": "2fa0d821a77d8d1859aa5fe870343f03557eb4b6b78487cddc65f4e4d996df83",
+   "mode": 420
+  },
+  "kit/scripts/panel_check.py": {
+   "sha256": "97fe394e3bbeb41487cf8d9e780641632d98f6ffae6207e1b98b6b7ca0cd25d0",
+   "mode": 420
+  },
+  "kit/scripts/paper_card.py": {
+   "sha256": "e4e27668c920dd931ceecab3e3f12b43713ed14bccec53a8149280cb3ed8b562",
+   "mode": 493
+  },
+  "kit/scripts/paper_cutout.py": {
+   "sha256": "5bc2acd7874404c30e205f408aa877499fb34a446ad51238871c996594e59194",
+   "mode": 493
+  },
+  "kit/scripts/pause_words.py": {
+   "sha256": "6fc641b5b07fa5ac5e6fb8bb11b4b1909fd0b07e50152eaa18760a6a4126cff0",
+   "mode": 420
+  },
+  "kit/scripts/person_mask": {
+   "sha256": "fa9a853fd9d43d01132a3b27fca2e8718bef60f2a38a5078e095d9af89887b6c",
+   "mode": 493
+  },
+  "kit/scripts/person_mask.swift": {
+   "sha256": "b9225193f94edba5d0c62195ba069d6f4dd0dc7ad99e3006b61cccf696432159",
+   "mode": 420
+  },
+  "kit/scripts/pexels.py": {
+   "sha256": "d8da8adc7a215a71bc859eb8cd42e0e08a8b1f7252c93d7e44aa97a709a86f6f",
+   "mode": 493
+  },
+  "kit/scripts/pixel_list.py": {
+   "sha256": "38db9f7eefde3724cbad5bdc6d9bc46034f5409eba0d48367f212a1c3d8fa87a",
+   "mode": 420
+  },
+  "kit/scripts/publish.py": {
+   "sha256": "9ce14f6dc6e847f00005c99573e738ac61994cd616205aa21dee70a6df87e848",
+   "mode": 420
+  },
+  "kit/scripts/render_captions.mjs": {
+   "sha256": "5a132ea718d9f35bb118b752f2698818bbbc001505793ecf13c947fdcaa68a50",
+   "mode": 420
+  },
+  "kit/scripts/render_overlay.mjs": {
+   "sha256": "a524bed5866f1857736729cf567a45248b452d55ff3bf6cd2953d3f71747167b",
+   "mode": 420
+  },
+  "kit/scripts/render_pixel_list.mjs": {
+   "sha256": "21a2feda53c46c99dd6a2584d372ac796fe9c37d6197d92d387945d8fc3f897a",
+   "mode": 420
+  },
+  "kit/scripts/render_text.mjs": {
+   "sha256": "233ae72ca29887ae0ebb733d52954b262fe02dd33b403322b1c1b83db3a9b20e",
+   "mode": 420
+  },
+  "kit/scripts/sfx_bank.py": {
+   "sha256": "e511ea9cbc74df6497d794b78252e6e4a5424e9be3ed63e331136334d7033f9e",
+   "mode": 493
+  },
+  "kit/scripts/shotlist.py": {
+   "sha256": "68e635ef47280945ac833221a857e41ee934ccbf930e9dc047f9c5b2c7b5b2a6",
+   "mode": 493
+  },
+  "kit/scripts/skillconfig.mjs": {
+   "sha256": "4f27e84e4e430025bb120cc94dcc58209fb21ccef2027192b9ce0518df63f104",
+   "mode": 420
+  },
+  "kit/scripts/skillconfig.py": {
+   "sha256": "82630654a33787f08cef223c7de1e81e660d3c1c020c56da85bd9bad06af202d",
+   "mode": 493
+  },
+  "kit/scripts/sleek.py": {
+   "sha256": "7c3256de25ec376fb7225e25700edc00055a59c0bdaf54bf0cd7674dff1b8cb0",
+   "mode": 420
+  },
+  "kit/scripts/smoke_test.sh": {
+   "sha256": "ca80fea97fe0d68913103f58a45163eaea3ad7575ac97eecda8d091c0cf384c0",
+   "mode": 493
+  },
+  "kit/scripts/subject_mask": {
+   "sha256": "cb8d1760a327a3e111e83a99b364c726ca7d39e613aa2b5f0a61e1eed3b9cd8f",
+   "mode": 493
+  },
+  "kit/scripts/subject_mask.swift": {
+   "sha256": "b170136af5fa1907e91a012eae596d96215460063fc1ee1a1955b0cf9b8641cb",
+   "mode": 420
+  },
+  "kit/scripts/transcribe.sh": {
+   "sha256": "a8326a1facff5688d878ba0ae6ede143769234ecf34de82393f2dd63a5a18b6e",
+   "mode": 493
+  },
+  "kit/scripts/word_check.py": {
+   "sha256": "25a3fc4a9a011f5c5c877edb707e978a70026c318978a908efc5a68451bf25d1",
+   "mode": 420
+  },
+  "kit/scripts/words_to_ass.py": {
+   "sha256": "74a0c74f9d59171860c222a301c07749a964678775a93903cc256fd52da1bb71",
+   "mode": 493
+  },
+  "kit/scripts/sleek/asset_server.mjs": {
+   "sha256": "d594a64b0d3c4da1533b521613a48c4f5194b66f7862abc29dd8582345f2d79c",
+   "mode": 420
+  },
+  "kit/scripts/sleek/render_sleek.mjs": {
+   "sha256": "f289d2abf527837664dfce1b186fce86419042125965a895fb41f6bef1eef691",
+   "mode": 420
+  },
+  "kit/scripts/sleek/stage.html": {
+   "sha256": "f4294179cfe8a45ad245c22d047481f47064cf78b61cf8fa4383727bc45038fb",
+   "mode": 420
+  },
+  "vendor/whisper-cli": {
+   "sha256": "c800f11ded3f7b2856c56cd7f80f1b4c29194842ddce34de6ab31b5dad19415c",
+   "mode": 493
+  },
+  "vendor/whisper.cpp-LICENSE.txt": {
+   "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+   "mode": 420
+  },
+  "tool/chrome_probe.mjs": {
+   "sha256": "e86ffabca7e0f6ee9085eb91b7235b9cae3890c757885b530cc3761f20ca0d51",
+   "mode": 420
+  },
+  "tool/launcher.sh": {
+   "sha256": "5a0b8cd66a283d5cee33c22b1320e40cec1cfac459c3712dead474c4fda1eb52",
+   "mode": 493
+  },
+  "tool/remove.sh": {
+   "sha256": "45ba22052603213f70ffde67bd64f6e3ca77c788f277dd578dd469cbaa59fc57",
+   "mode": 493
+  },
+  "tool/setup.sh": {
+   "sha256": "8bed48b89377dfb3a0e41f6cde4d023a2c0efd1e5281cb466942ed607a9b140f",
+   "mode": 493
+  },
+  "tool/tool.py": {
+   "sha256": "70d7840335c80fa3b3df380f7c48c987d1406974c50c720a8cb69ef30d42bb78",
+   "mode": 420
+  }
+ }
+}

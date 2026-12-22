@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="app">
+
+  <aside id="side">
+    <div class="side-head">
+      <span class="brand">Review</span>
+      <button id="refresh" class="quiet" title="Look for new renders">Refresh</button>
+    </div>
+    <button id="newedit" hidden title="Start a new edit from a video file. You can also drag the file onto this page from anywhere: Downloads, an SD card, Photos.">New edit</button>
+    <button id="libbtn" hidden title="Music, b-roll, photos, logos and brand files you use on more than one video. Your editor looks here first.">Library</button>
+    <input id="pick" type="file" multiple hidden accept="video/*,audio/*,.mov,.mp4,.m4v,.mxf,.mts,.m2ts,.avi,.mkv,.webm,.wav,.mp3,.m4a,.aac,.aif,.aiff">
+    <input id="filter" type="text" placeholder="Filter" spellcheck="false" autocomplete="off">
+    <div id="groupby" class="seg" hidden><button data-g="status" title="Group the list by where each edit stands: to review, needs fixing, approved">By status</button><button data-g="kind" title="Group the list by what it is: edits, lessons, other videos. Newest first">By type</button></div>
+    <div id="edits"></div>
+    <div id="roots"></div>
+  </aside>
+
+  <header id="top">
+    <button id="sidebtn" class="quiet" title="Show the list of edits">Edits</button>
+    <button id="homebtn" class="quiet" type="button" title="Back to the list of your videos">&#8249; Your videos</button>
+    <div id="title"></div>
+    <div id="versions"></div>
+    <button id="flip" hidden></button>
+    <div class="grow"></div>
+    <div id="status"></div>
+    <button id="reveal" title="Show this file in Finder">Show in Finder</button>
+    <button id="approve"></button>
+    <button id="packbtn" hidden title="The video, its captions, a thumbnail and the post text, in one folder">Ready to post</button>
+    <button id="guidebtn" class="quiet" type="button" title="How to use this page, with a checklist for your first video">Guide</button>
+    <button id="viewbtn" class="quiet" type="button">Simple view</button>
+  </header>
+
+  <section id="home" hidden>
+    <div class="hv-wrap">
+      <div class="hv-head"><div class="h1">Your videos</div><input id="homefilter" type="text" placeholder="Find a video" spellcheck="false" autocomplete="off" hidden><button id="homelib" type="button" hidden title="Music, b-roll, photos, logos and brand files you use on more than one video">Library</button><button id="homenew" class="primary" type="button" title="Start a new video from a recording. You can also drag the file onto this page.">New video</button></div>
+      <div id="homelist"></div>
+      <div id="homeroots"></div>
+    </div>
+  </section>
+
+  <main id="stage">
+    <div id="viewer">
+      <video id="v" playsinline preload="auto"></video>
+      <div id="pins"></div>
+      <div id="banner" hidden></div>
+    </div>
+    <div id="welcome" hidden>
+      <div class="wbox">
+        <div class="w1">Drop a video here to start</div>
+        <div class="w2">or <button id="wpick" class="primary" type="button">Choose a video</button></div>
+        <div class="w3">New here? <span id="wguide" class="lk">Open the guide</span></div>
+        <ol>
+          <li><b>Add a video.</b> A recording from your phone or your camera. Your original file is never changed.</li>
+          <li><b>Your editor makes a first cut.</b> A few minutes for a short clip, up to an hour for a long one. You can leave this page while it works.</li>
+          <li><b>Watch it and say what to change.</b> Type your notes in plain words. Each round makes a new version, and the earlier ones are kept.</li>
+        </ol>
+      </div>
+    </div>
+    <div id="transport">
+      <button id="play" class="primary" title="Space">Play</button>
+      <div id="seek" title="Click or drag to move through the video"><i id="seekfill"></i><span id="seekticks"></span></div>
+      <button id="back" title="Back 5 seconds. Left arrow goes back one frame, Shift + Left arrow one second.">-5</button>
+      <button id="fwd" title="Forward 5 seconds. Right arrow goes forward one frame, Shift + Right arrow one second.">+5</button>
+      <button id="around" title="Play from 2 seconds before this frame to 2 seconds after, then come back to it (the / key)">Play around</button>
+      <div id="speed" class="seg">
+        <button data-rate="1" class="on">1x</button><button data-rate="1.5">1.5x</button><button data-rate="2">2x</button>
+      </div>
+      <div id="tcode" title="Left and Right arrows move one frame. Hold Shift to move one second."><b>0:00.0</b><span> / 0:00</span><i id="fno"></i></div>
+      <div class="grow"></div>
+      <button id="prevcut" title="Play the cut before this one, starting 2 seconds ahead of it (Up arrow)">Prev cut</button>
+      <button id="nextcut" title="Play the next cut, starting 2 seconds ahead of it (Down arrow)">Next cut</button>
+      <button id="keys" class="quiet" title="Every keyboard shortcut on this page (the ? key)">Shortcuts</button>
+    </div>
+  </main>
+
+  <section id="panel">
+    <div id="selection" hidden></div>
+    <nav id="tabs">
+      <button data-tab="notes" class="on">Notes</button>
+      <button data-tab="transcript">Transcript</button>
+      <button data-tab="changes">Changes</button>
+    </nav>
+    <div id="tabbody"></div>
+    <form id="composer" autocomplete="off">
+      <div class="ctxrow"><div id="ctx"></div><button id="pinundo" class="quiet" type="button" hidden title="Take back the last change to the spot (Cmd+Z)">Undo</button><button id="addfiles" class="quiet" type="button" hidden title="Hand over photos, b-roll, music or a logo for this video. You can also drag them onto this panel.">Add files</button><button id="pinbtn" class="quiet" type="button" hidden title="Then click the exact spot on the video you mean (or hold Option and click the video)">Point at a spot</button><button id="morebtn" class="quiet" type="button" title="Add files for this video, point at a spot on the picture, or copy the notes">More</button></div>
+      <div id="tray" hidden></div>
+      <div class="row">
+        <textarea id="note" rows="2" placeholder="Type a note. Enter saves it."></textarea>
+        <button id="addnote" class="primary" type="submit">Add</button>
+      </div>
+    </form>
+    <div id="simplebar" hidden></div>
+  </section>
+
+  <section id="timeline">
+    <div id="tl-heads"></div>
+    <div id="tl-scroll"><div id="tl-inner"></div></div>
+  </section>
+
+</div>
+<div id="drop" hidden><div class="dz" data-z="new"><b>New edit</b><span>Drop here to start a new video</span></div><div class="dz" data-z="add"><b>Add to this video</b><span>Photos, b-roll, music or a logo for it</span></div></div>
+<input id="pickfiles" type="file" multiple hidden>
+<input id="picklib" type="file" multiple hidden>
+<div id="modal" hidden></div>
+<div id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

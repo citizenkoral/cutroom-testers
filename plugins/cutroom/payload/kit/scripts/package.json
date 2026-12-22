@@ -1,0 +1,9 @@
+{
+  "name": "shortform-edit-scripts",
+  "private": true,
+  "description": "Chrome renderers for the shortform-edit skill (captions, overlays, behind-the-speaker words). npm install here once; Google Chrome itself is a separate install.",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

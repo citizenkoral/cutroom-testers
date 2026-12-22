@@ -1,0 +1,38 @@
+{
+  "_comment": "Cutting Room settings. brand: the look of big words, chips and callouts. captions: the starting look of every caption (font must be a font installed on this Mac, by its exact name). review: the page. Paths may start with ~. A plan file overrides anything here.",
+  "brand": {
+    "font": "Helvetica Neue",
+    "weight": 800,
+    "color": "#FFD700",
+    "cta_font": "Helvetica Neue",
+    "font2": "Helvetica Neue",
+    "font2_weight": 800
+  },
+  "captions": {
+    "font": "Helvetica Neue",
+    "size": 84,
+    "color": "#FFD700",
+    "png": {
+      "weight": 800,
+      "stroke": 0
+    }
+  },
+  "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "whisper_model_dir": "~/.cutroom/models",
+  "whisper_model": "",
+  "giphy_key_file": "~/.cutroom/keys/giphy-key",
+  "pexels_key_file": "~/.cutroom/keys/pexels-key",
+  "puppeteer_root": "~/.cutroom/runtime/puppeteer",
+  "earshot_python": "",
+  "review": {
+    "_comment": "home: the one folder every edit lives in. roots: the folders the page looks in. view: simple (your videos, the player, what to change) or full (adds the timeline and the quick fixes).",
+    "home": "~/Movies/Edits",
+    "roots": [
+      "~/Movies/Edits"
+    ],
+    "port": 4188,
+    "lead_in": 2,
+    "view": "simple",
+    "title": "Cutting Room"
+  }
+}

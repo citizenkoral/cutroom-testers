@@ -1,0 +1,112 @@
+{
+ "_comment": "Callout pack example (see SKILL.md Phase 2f). Times are edited-timeline seconds or on_word; copy entries into a clip plan. One callout on screen at a time.",
+ "overlays": [
+  {
+   "type": "chapter",
+   "at": 0.2,
+   "dur": 2.6,
+   "sub": "chapter 01",
+   "title": "the good stuff",
+   "style": {
+    "wash": 0.4,
+    "align": "center",
+    "cardY": 0.1
+   }
+  },
+  {
+   "type": "counter",
+   "on_word": "seven",
+   "dur": 3.0,
+   "value": 7,
+   "suffix": " yrs",
+   "label": "of saying nothing",
+   "style": {
+    "x": 0.5,
+    "y": 0.13
+   }
+  },
+  {
+   "type": "counter",
+   "on_word": "million",
+   "offset": -0.4,
+   "dur": 2.4,
+   "value": 2400000,
+   "prefix": "$",
+   "label": "in sales",
+   "style": {
+    "bg": "none",
+    "size": 120,
+    "x": 0.5,
+    "y": 0.13,
+    "rotate": 0
+   }
+  },
+  {
+   "type": "highlight",
+   "on_word": "people",
+   "dur": 3.6,
+   "text": "people have shown up",
+   "style": {
+    "y": 0.14
+   }
+  },
+  {
+   "type": "highlight",
+   "on_word": "healing",
+   "dur": 3.0,
+   "text": "where the healing comes from",
+   "style": {
+    "mode": "underline",
+    "y": 0.78,
+    "size": 54
+   }
+  },
+  {
+   "type": "lower",
+   "on_word": "friends",
+   "dur": 3.5,
+   "title": "Your Name",
+   "sub": "story strategist"
+  },
+  {
+   "type": "circle",
+   "on_word": "this",
+   "dur": 2.6,
+   "style": {
+    "x": 0.5,
+    "y": 0.32,
+    "w": 520,
+    "h": 620
+   }
+  },
+  {
+   "type": "pictos",
+   "on_word": "twelve",
+   "dur": 3.0,
+   "value": 12,
+   "label": "pilgrims",
+   "style": {
+    "icon": "hiker"
+   }
+  },
+  {
+   "type": "highlight",
+   "on_word": "stories",
+   "dur": 3.0,
+   "text": "20 years hearing their stories",
+   "sub": "ryan koral",
+   "style": {
+    "mode": "quote"
+   }
+  },
+  {
+   "type": "highlight",
+   "on_word": "finds",
+   "dur": 3.0,
+   "text": "the why finds you",
+   "style": {
+    "mode": "note"
+   }
+  }
+ ]
+}

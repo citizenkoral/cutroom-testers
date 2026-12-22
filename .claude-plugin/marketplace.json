@@ -1,0 +1,14 @@
+{
+  "name": "cutroom-testers",
+  "owner": {
+    "name": "Cutting Room"
+  },
+  "description": "Cutting Room: early versions for testers",
+  "plugins": [
+    {
+      "name": "cutroom",
+      "source": "./plugins/cutroom",
+      "description": "Edit talking-head videos on your own Mac: drop a video, watch the cut, say what to change."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "_comment": "Effect pack example (see SKILL.md Phase 2e). Times are edited-timeline seconds or on_word; copy entries into a clip plan.",
+  "overlays": [
+    {"type": "glass", "text": "the good stuff", "on_word": "good", "dur": 3.5, "style": {"x": 0.5, "y": 0.10, "rotate": -2}},
+    {"type": "newswall", "at": 32.4, "dur": 5.0, "behind": true, "items": [
+      {"headline": "Record quarter. Again.", "source": "LINKEDIN", "date": "MON"},
+      {"headline": "We just hit seven figures", "source": "INSTAGRAM", "date": "TUE"},
+      {"headline": "Sold out in 40 minutes", "source": "THREADS", "date": "WED"}]},
+    {"type": "ticklist", "at": 45.9, "dur": 5.1, "behind": true, "sub": "what actually happened",
+     "items": ["people showed up", "friends reached out", "the healing started"], "style": {"x": 0.2, "y": 0.28, "w": 420}},
+    {"type": "magazine", "at": 54.4, "dur": 4.0, "behind": true, "title": "HUMBLE", "sub": "issue 01 · october 2026",
+     "items": ["the problem|was never the good news", "inside|why nobody claps for wins", "plus|this week's newsletter"], "style": {"mastSize": 230, "mastTop": 60}},
+    {"type": "image", "file": "../assets/photo.jpg", "at": 63.0, "dur": 2.9, "style": {"w": 320, "x": 0.8, "y": 0.3, "rotate": 0, "radius": 16, "bezel": false},
+     "anim": {"in": "orbit", "out": "fade", "inFrames": 8, "spin": true, "spinFrames": 60}}
+  ],
+  "treatments": [
+    {"type": "paper", "at": 37.6, "dur": 3.1, "bg": "#EAC11E", "edge": 14},
+    {"type": "dolly", "at": 40.8, "dur": 5.0, "zoom_to": 1.3},
+    {"type": "greenscreen", "at": 51.1, "dur": 3.2, "bg": "../assets/forest.jpg"}
+  ]
+}

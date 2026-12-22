@@ -1,0 +1,285 @@
+{
+ "source": "../raw.mp4",
+ "words": "../work/words.json",
+ "output": "../out/example-clip.mp4",
+ "focus": 0.5,
+ "hwaccel": "videotoolbox",
+ "silences": "../work/silences.txt",
+ "silences_tight": "../work/silences-tight.txt",
+ "pad_in": 0.15,
+ "pad_out": 0.08,
+ "captions": {
+  "enabled": true,
+  "max_words": 2,
+  "font": "Helvetica Neue",
+  "size": 72,
+  "color": "#EAC11E",
+  "highlight": "pair",
+  "margin_v": "auto",
+  "upper": false,
+  "engine": "png",
+  "png": {
+   "weight": 700,
+   "stroke": 0
+  },
+  "lower": true,
+  "max_chars": 16
+ },
+ "text_behind": [
+  {
+   "word": "WEDNESDAY",
+   "on_word": "wednesday",
+   "dur": 2.0,
+   "style": {
+    "rotate": -6,
+    "y": "auto",
+    "size": "auto"
+   }
+  },
+  {
+   "word": "RAW & REAL",
+   "on_word": "raw",
+   "after": 50,
+   "dur": 2.4,
+   "style": {
+    "rotate": -6,
+    "y": "auto",
+    "size": "auto"
+   }
+  }
+ ],
+ "segments": [
+  {
+   "in": 1.0,
+   "out": 5.45,
+   "zoom": 1.0,
+   "snap_in": true,
+   "snap_out": true
+  },
+  {
+   "in": 5.75,
+   "out": 8.2,
+   "zoom": 1.0,
+   "snap_in": true,
+   "snap_out": true
+  },
+  {
+   "in": 8.5,
+   "out": 13.4,
+   "zoom": 1.1,
+   "snap_in": true,
+   "snap_out": true
+  },
+  {
+   "in": 13.7,
+   "out": 33.6,
+   "zoom": 1.0,
+   "snap_in": true,
+   "snap_out": false
+  },
+  {
+   "in": 33.6,
+   "out": 47.35,
+   "zoom": 1.08,
+   "snap_in": false,
+   "snap_out": true
+  },
+  {
+   "in": 47.85,
+   "out": 51.3,
+   "zoom": 1.12,
+   "snap_in": true,
+   "snap_out": false
+  },
+  {
+   "in": 51.3,
+   "out": 60.45,
+   "zoom": 1.0,
+   "snap_in": false,
+   "snap_out": false
+  }
+ ],
+ "overlays": [
+  {
+   "type": "video",
+   "file": "../assets/ig-reel-1.mp4",
+   "src_start": 0.0,
+   "on_word": "videos",
+   "offset": 0.0,
+   "dur": 3.4,
+   "behind": true,
+   "style": {
+    "w": 225,
+    "x": 0.17,
+    "y": 0.19,
+    "rotate": 0,
+    "radius": 22
+   },
+   "anim": {
+    "in": "pop",
+    "out": "pop",
+    "inFrames": 5
+   }
+  },
+  {
+   "type": "video",
+   "file": "../assets/ig-reel-2.mp4",
+   "src_start": 0.0,
+   "on_word": "videos",
+   "offset": 0.15,
+   "dur": 3.25,
+   "behind": true,
+   "style": {
+    "w": 225,
+    "x": 0.5,
+    "y": 0.19,
+    "rotate": 0,
+    "radius": 22
+   },
+   "anim": {
+    "in": "pop",
+    "out": "pop",
+    "inFrames": 5
+   }
+  },
+  {
+   "type": "video",
+   "file": "../assets/ig-reel-3.mp4",
+   "src_start": 0.0,
+   "on_word": "videos",
+   "offset": 0.3,
+   "dur": 3.1,
+   "behind": true,
+   "style": {
+    "w": 225,
+    "x": 0.83,
+    "y": 0.19,
+    "rotate": 0,
+    "radius": 22
+   },
+   "anim": {
+    "in": "pop",
+    "out": "pop",
+    "inFrames": 5
+   }
+  },
+  {
+   "type": "gif",
+   "file": "../assets/g-wokeup.gif",
+   "on_word": "hair",
+   "dur": 2.0,
+   "style": {
+    "w": 1080,
+    "x": 0.5,
+    "y": 0.5,
+    "fill": "blur",
+    "radius": 0
+   },
+   "anim": {
+    "in": "cut",
+    "out": "cut"
+   },
+   "sfx": "fahh"
+  },
+  {
+   "type": "text",
+   "text": "link below \u2193",
+   "on_word": "link",
+   "dur": 4.2,
+   "style": {
+    "x": 0.5,
+    "y": 0.845,
+    "rotate": 0,
+    "size": 50,
+    "font": "EightiesComeback",
+    "weight": 800,
+    "color": "#111111",
+    "bg": "#EAC11E",
+    "padding": "12px 30px",
+    "radius": 14,
+    "flash": true
+   },
+   "sfx": "ding"
+  },
+  {
+   "type": "text",
+   "text": "coach",
+   "on_word": "coach",
+   "dur": 8.5,
+   "behind": true,
+   "style": {
+    "x": 0.15,
+    "y": 0.27,
+    "rotate": -4,
+    "size": 88,
+    "padding": "14px 32px",
+    "radius": 30
+   }
+  },
+  {
+   "type": "text",
+   "text": "speaker",
+   "on_word": "speaker",
+   "dur": 7.4,
+   "behind": true,
+   "style": {
+    "x": 0.865,
+    "y": 0.36,
+    "rotate": 4,
+    "size": 80,
+    "padding": "14px 32px",
+    "radius": 30
+   }
+  },
+  {
+   "type": "text",
+   "text": "learned<br>a lot",
+   "on_word": "learned",
+   "dur": 5.2,
+   "behind": true,
+   "style": {
+    "x": 0.135,
+    "y": 0.47,
+    "rotate": -3,
+    "size": 78,
+    "padding": "14px 32px",
+    "radius": 30
+   }
+  },
+  {
+   "type": "text",
+   "text": "AKA<br>\"Expert\"",
+   "on_word": "stuff",
+   "dur": 3.7,
+   "behind": true,
+   "style": {
+    "x": 0.84,
+    "y": 0.53,
+    "rotate": 3,
+    "size": 82,
+    "padding": "14px 32px",
+    "radius": 30
+   }
+  },
+  {
+   "type": "gif",
+   "file": "../assets/g-audacity2.gif",
+   "on_word": "audacity",
+   "dur": 2.2,
+   "behind": false,
+   "sfx": "scratch",
+   "style": {
+    "w": 760,
+    "x": 0.5,
+    "y": 0.14,
+    "rotate": -2,
+    "radius": 22,
+    "bezel": false
+   },
+   "anim": {
+    "in": "pop",
+    "out": "pop"
+   }
+  }
+ ]
+}
