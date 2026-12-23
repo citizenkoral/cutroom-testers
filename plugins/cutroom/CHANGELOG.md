@@ -2,6 +2,16 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.3.8 (December 22, 2026)
+
+- **A home for your own graphics.** Your Library has a new My Graphics folder. Ask Claude for a graphic of your own, such as a course intro, and it is kept there to use again.
+- **Updates leave your work alone.** Your settings, Library, styles, graphics and videos stay as they are. If one of the editor's own files was changed on your Mac, your copy is saved in My Graphics before the update replaces it, and you are told.
+
+## 0.3.7 (December 22, 2026)
+
+- **Opening and closing cards for whole videos.** A wide video can now open on a title card and end on a closing card. The opening card builds on over your first frame, then clears to show you as you start talking. The closing card can name what comes next and one thing to do before then. Ask for one in your note ("add an opening card: Lesson 2, Build a studio"), or have a style ask for it every time.
+- **Two looks.** A plain dark card in your brand colour, or a handmade paper card: a marker title with a highlighter swipe, and your photo as a paper cutout.
+
 ## 0.3.6 (December 22, 2026)
 
 - **No mix-up with the AI Edit Kit.** If you also have the free AI Edit Kit, "set up the editor" and "check my setup" now mean Cutting Room, and you are told that the older kit is on too.

@@ -44,6 +44,7 @@ plan.json:
   "tighten": {"min": 0.3, "keep": 0.12, "map": "work/silences-30.txt"},   # cut every in-take pause >= min down to keep s (per segment: "tighten": false)
   "join_trim": {"max": 0.12, "lead": 0.05, "db": -30},   # ON by default: every non-contiguous join keeps <= max s of quiet measured at db (false = off; per segment "join_trim": false)
   "tail": 2.0,                          # freeze the last frame + silence for N s (room for the end card without covering the landing line)
+  "head": 4.5,                          # freeze the FIRST frame + silence for N s (room for an opening card); every edited time counts from the start of the hold
   "overlays": [                         # stage asset types (default place "stage": fills the top part, hard cut in/out):
      {"type": "archive", "url": "https://youtu.be/...", "section": "1:02-1:05", "file": "assets/a.mp4", "on_word": "factory", "dur": 2.5},  # scripts/archive.py fetches when file is missing
      {"type": "stock",   "query": "assembly line", "file": "assets/s.mp4", "at": 9.0, "dur": 2.5},                                       # scripts/pexels.py fetches (skipped with a message when there is no key)
@@ -52,6 +53,8 @@ plan.json:
      {"type": "card",    "title": "Who this is for", "items": ["coaches", "speakers", "anyone with a message"], "at": 15, "dur": 3},
      {"type": "logos",   "files": ["assets/a.png", "assets/b.png"], "title": "", "at": 18, "dur": 2.5},
      {"type": "endcard", "text": "see details<br>yourdomain.com", "logo": "assets/logo.png", "dur": 2.0},                               # full frame, last 2 s by default (at = end - dur)
+     {"type": "titlecard", "role": "open", "tag": "Lesson 02", "course": "My Course", "title": ["Build a studio", "that's always ready."], "hl": ["always ready."], "excuse": "..."},   # opening card over "head" (wide videos only); builds on, then leaves to show the speaker
+     {"type": "titlecard", "role": "close", "tag": "Up next · Lesson 03", "title": ["Light, sound, framing."], "move": ["Pick your one spot."]},                                       # closing card over "tail"; "look": "plain" | "paper", "photo": a cutout PNG; config "titlecards" holds the defaults (reference/titlecards.md)
      {"type": "pixel_list", "title": "3 things i'll cover", "items": ["...", "...", "..."], "at": 0, "dur": 12,                          # free overlay: list card, item lines mosaic-pixelated
       "reveal": [{"on_word": "first", "after_src": 10}, 7.9, {"on_word": "third"}], "style": {"y": 0.62}}                               # each line clears 24 -> 12 -> 6 -> sharp (2 fr/step) at its reveal (word or edited s); pixel_list.py
   ],
@@ -190,11 +193,11 @@ def feed_frames(proc, files):
 
 def even(x): return int(math.ceil(x / 2.0) * 2)
 
-def remap_words(words, segments):
+def remap_words(words, segments, t0=0.0):
     """Map source-time words onto the edited timeline. A word belongs to the segment its START falls in
     (ends are unreliable for the last word before a pause). Words carry "seg" (the take they came from) so captions
     never group across a cut; a layout change inside one take is not a cut."""
-    out, warn, t = [], [], 0.0
+    out, warn, t = [], [], t0          # t0: the edit starts after a held first frame ("head")
     joins = {round(segments[i]["out"], 3) for i in range(len(segments) - 1) if abs(segments[i]["out"] - segments[i + 1]["in"]) < 1e-3}  # contiguous: nothing removed
     for si, seg in enumerate(segments):
         a, b = seg["in"], seg["out"]
@@ -516,7 +519,8 @@ def main():
     #      and on the frame grid, so nothing is duplicated or dropped
     SCRIPTS = os.path.dirname(os.path.abspath(__file__))
     words_src = wsrc if (P.get("silences") and P.get("words")) else (json.load(open(absp(P["words"]))) if P.get("words") else [])   # wsrc carries the tighten retimes
-    we0, _, total0 = remap_words(words_src, segs)
+    head = float(P.get("head", 0) or 0); head_fr = frames(head); head = head_fr / fps      # hold the FIRST frame + silence for N s (an opening card plays there); every edited time below counts from the start of the hold
+    we0, _, total0 = remap_words(words_src, segs, head)
     stage_cfg = {"ratio": 0.5, "bg": "#0a0a0a", "zoom": 1.0, "headroom": 60, "eyeline_at": 0.38, "lock_zoom": True}; stage_cfg.update(P.get("stage", {}))
     PH = even(H * stage_cfg["ratio"]); STAGE_H = H - PH                      # speaker panel height, stage height
     SPK_TOP = stage_cfg.get("speaker", "bottom") == "top"                    # the owner, Nov 18 2026: "my video on the TOP half, the calculator on the bottom half"
@@ -525,7 +529,20 @@ def main():
     tail = float(P.get("tail", 0) or 0); tail_fr = frames(tail); tail = tail_fr / fps
     overlays = []; ov_caption_gaps = []   # overlays with "captions": false hide the captions while they are up (a split-stage text card)
     for k, ov in enumerate(P.get("overlays", [])):
-        ov = dict(ov); ov["place"] = ov.get("place", "stage" if ov["type"] in STAGE_TYPES else ("full" if ov["type"] == "endcard" else "free"))
+        ov = dict(ov); ov["place"] = ov.get("place", "stage" if ov["type"] in STAGE_TYPES else ("full" if ov["type"] in ("endcard", "titlecard") else "free"))
+        if ov["type"] == "titlecard":   # opening / closing card of a whole video: defaults from config "titlecards", placed on the held first / last frame
+            if W < H: print(f"WARN overlay {k} titlecard: opening and closing cards are for wide (16:9) videos; skipped"); continue
+            _tc = {q: v for q, v in (CFG.get("titlecards") or {}).items() if not q.startswith("_")}
+            ov = {**_tc, **ov}; ov["style"] = {**(_tc.get("style") or {}), **(ov.get("style") or {})}
+            ov["role"] = "close" if ov.get("role") == "close" else "open"; ov.setdefault("captions", False)
+            if ov["role"] == "open":
+                if head <= 0: print(f"WARN overlay {k} titlecard: an opening card needs \"head\" in the plan (seconds the first frame is held; 4.5 is usual), or it covers the start of the talk")
+                ov.setdefault("dur", round(head + 0.45, 4) if head > 0 else 4.5)
+                if "at" not in ov and "on_word" not in ov: ov["at"] = 0.0
+            else:
+                if tail <= 0: print(f"WARN overlay {k} titlecard: a closing card needs \"tail\" in the plan (seconds the last frame is held; 4 is usual), or it covers the last words")
+                ov.setdefault("dur", tail if tail > 0 else 4.0)
+                if "at" not in ov and "on_word" not in ov: ov["at"] = max(0.0, total0 + tail - ov["dur"])
         if ov["type"] == "endcard" and "at" not in ov and "on_word" not in ov: ov["at"] = max(0.0, total0 + tail - ov.get("dur", 2.0))
         t0 = find_word_time(ov, we0, f"overlay {k}")
         if t0 is None: continue
@@ -559,7 +576,7 @@ def main():
         else: merged.append((a, b))
     windows = merged
     def cut_segments(segs, windows):
-        out, acc_fr = [], 0
+        out, acc_fr = [], head_fr
         for si, s in enumerate(segs):
             fi, fo = frames(s["in"]), frames(s["out"]); L = fo - fi; a_e, b_e = acc_fr, acc_fr + L
             lay_fixed = s.get("layout") if s.get("layout") in ("full", "split") else (layout_mode if layout_mode in ("full", "split") else None)
@@ -577,7 +594,7 @@ def main():
     PANELS = None
     if any(s["layout"] == "split" for s in segs):
         import panel_check as pcm
-        PANELS = pcm.reconcile(segs, overlays, fps, frames)
+        PANELS = pcm.reconcile(segs, overlays, fps, frames, head_fr=head_fr)
     if any(s["layout"] == "split" for s in segs):
         print(f"layout: {sum(1 for s in segs if s['layout']=='split')} split + {sum(1 for s in segs if s['layout']=='full')} full pieces; stage {W}x{STAGE_H} " + ("below, speaker panel on top" if SPK_TOP else "on top, speaker panel below") + f" ({W}x{PH})")
     # split crop: centre the head box (hairline to chin, from framing.json) in the speaker panel, keep the head top inside
@@ -664,7 +681,7 @@ def main():
     for i, s in enumerate(segs):
         n = frames(s["out"] - s["in"]); pf, key, b = build_piece(s, n, f"piece {i}"); piece_files.append((pf, n, s, key)); built += b
     if not dry: print(f"pieces: {len(segs)} ({built} rebuilt, {len(segs) - built} cached)"); lap("pieces")
-    seg_start, acc = [], 0
+    seg_start, acc = [], head_fr
     for (pf, n, s, key) in piece_files: seg_start.append(acc); acc += n
     def locate(i):
         """output frame i -> (piece index, frame inside that piece); (None, None) in the tail"""
@@ -726,12 +743,25 @@ def main():
         inputs += ["-i", pf]
         f.append(f"[{i}:v]setpts=PTS-STARTPTS[v{i}]"); f.append(f"[{i}:a]asetpts=PTS-STARTPTS[a{i}]")
     f.append("".join(f"[v{i}][a{i}]" for i in range(len(segs))) + f"concat=n={len(segs)}:v=1:a=1[vc0][ac0]")
-    total = sum(s["out"] - s["in"] for s in segs)
-    if tail_fr > 0:   # hold the last frame (+ silence): the end card lands here, not on the landing line
-        f.append(f"[vc0]tpad=stop_mode=clone:stop_duration={tail}[vc]"); f.append(f"[ac0]apad=pad_dur={tail}[ac]"); total += tail
-        print(f"tail: last frame held {tail:.2f}s")
-    else: f.append("[vc0]null[vc]"); f.append("[ac0]anull[ac]")
-    expected_frames = sum(frames(s["out"] - s["in"]) for s in segs) + tail_fr
+    total = head + sum(s["out"] - s["in"] for s in segs)
+    # hold the first frame (+ silence): the opening card plays there, then leaves to show the speaker. Hold the last frame
+    # (+ silence): the end card lands there, not on the landing line. ONE tpad does both: two tpad filters in a row lose
+    # the second one's frames (measured Dec 22 2026: 60 + 167 + 30 frames came out as 227).
+    vpad = ([f"start={head_fr}:start_mode=clone"] if head_fr > 0 else []) + ([f"stop_mode=clone:stop_duration={tail}"] if tail_fr > 0 else [])
+    f.append(f"[vc0]{'tpad=' + ':'.join(vpad) if vpad else 'null'}[vc]")
+    if head_fr > 0:
+        # The quiet before the talk is made from the recording's own sound (same channels, same format), padded to the
+        # hold's length and replaced by noise 100 dB down, which nobody hears. Not adelay and not exact silence: this
+        # ffmpeg's AAC encoder never finishes when a mono track STARTS with a stretch of exact zeros (measured Dec 22 2026
+        # with adelay, with a silent concat and with aresample: all stalled at 192k; zeros at the END are fine).
+        hs = int(round(head * 48000))
+        f.append("[ac0]asplit[ach1][ach2]")
+        f.append(f"[ach1]apad=whole_len={hs},atrim=end_sample={hs},asetpts=PTS-STARTPTS,aeval='0.00001*(random(0)*2-1)':c=same[achs]")
+        f.append("[achs][ach2]concat=n=2:v=0:a=1" + (f",apad=pad_dur={tail}" if tail_fr > 0 else "") + "[ac]")
+    else: f.append(f"[ac0]{'apad=pad_dur=' + str(tail) if tail_fr > 0 else 'anull'}[ac]")
+    if head_fr > 0: print(f"head: first frame held {head:.2f}s")
+    if tail_fr > 0: total += tail; print(f"tail: last frame held {tail:.2f}s")
+    expected_frames = sum(frames(s["out"] - s["in"]) for s in segs) + tail_fr + head_fr
     cur = "vc"
     next_idx = [len(segs)]
     def add_input(*a):
@@ -850,7 +880,7 @@ def main():
         if not P.get("words"): break
         t0 = find_word_time(fxs, we0, "text_behind")
         if t0 is None: continue
-        t0 = grid(t0); acc, src0 = 0.0, None
+        t0 = grid(t0); acc, src0 = head, None
         for i, sgm in enumerate(segs):
             L = sgm["out"] - sgm["in"]
             if acc <= t0 < acc + L: src0 = sgm["in"] + (t0 - acc); break
@@ -892,6 +922,37 @@ def main():
     RENDERER_SIG = hashlib.sha1(open(os.path.join(SCRIPTS, "render_overlay.mjs"), "rb").read()).hexdigest()[:12]
     for ov in overlays:
         t0, nfr, D, k = ov["_t0"], ov["_nfr"], ov["_D"], ov["_k"]; typ = ov["type"]
+        if typ == "titlecard":    # the opening or closing card of a whole video (scripts/render_titlecard.mjs); "head" / "tail" hold the frame under it
+            tc_files = {q: absp(os.path.expanduser(str(ov[q]))) for q in ("photo", "paper") if ov.get(q)}
+            for q, pth in list(tc_files.items()):
+                if not os.path.exists(pth): print(f"WARN overlay {k} titlecard: {q} not found ({ov[q]}); left out"); tc_files.pop(q)
+            spec = {"width": W, "height": H, "fps": fps, "frames": nfr, "role": ov["role"], "look": ov.get("look", "plain"),
+                    "off": round(max(0.5, D - 0.9), 4) if ov["role"] == "open" else None, "tag": ov.get("tag", ""), "course": ov.get("course", ""),
+                    "title": ov.get("title", []), "hl": ov.get("hl", []), "excuse": ov.get("excuse", ""), "move": ov.get("move", []),
+                    "move_label": ov.get("move_label", ""), "style": ov.get("style", {}), "brand": BRAND, **tc_files}
+            _fonts = [os.path.expanduser(str(x)) for x in (spec["style"].get("title_file"), spec["style"].get("hand_file"), BRAND.get("card_font")) if x]
+            tsig = [hashlib.sha1(open(os.path.join(SCRIPTS, "render_titlecard.mjs"), "rb").read()).hexdigest()[:12]] + [fsig(x) for x in list(tc_files.values()) + _fonts if os.path.exists(x)]
+            odir = os.path.join(ov_cache, h("ov", [spec, tsig])); fdir = os.path.join(odir, "frames")
+            if not dry and done(odir): ov_cached += 1
+            elif not dry:
+                fresh(odir); os.makedirs(fdir); json.dump(spec, open(os.path.join(odir, "spec.json"), "w"))
+                node([os.path.join(SCRIPTS, "render_titlecard.mjs"), os.path.join(odir, "spec.json"), fdir])
+                for i in range(1, nfr + 1):      # Chrome writes a fully covered frame as RGB and the rest as RGBA; one pixel format for the whole sequence (see the note further down)
+                    fp = os.path.join(fdir, f"f{i:06d}.png")
+                    if not os.path.exists(fp): sys.exit(f"titlecard: frame {i} of {nfr} was not drawn")
+                _fm = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "frame=pix_fmt", "-of", "csv=p=0", "-framerate", "1", "-i", os.path.join(fdir, "f%06d.png")], capture_output=True, text=True).stdout.split()
+                for i, x in enumerate(_fm, 1):
+                    if x != "rgba":
+                        fp = os.path.join(fdir, f"f{i:06d}.png"); tmp = fp + ".rgba.png"
+                        if os.path.islink(fp) or os.stat(fp).st_nlink > 1: shutil.copyfile(fp, fp + ".own"); os.replace(fp + ".own", fp)      # a held frame is a link to the one before: convert its own copy
+                        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", fp, "-pix_fmt", "rgba", tmp], check=True); os.replace(tmp, fp)
+                mark(odir); ov_rendered += 1
+            idx = add_short(fdir, t0); short_clip(idx, f"ov{k}", t0, nfr); front.append(f"[ov{k}]")
+            front_info[f"[ov{k}]"] = {"k": k, "typ": typ, "fdir": fdir, "t0": t0, "nfr": nfr, "place": "full", "ov": ov}
+            cut_wins.append((t0, t0 + D))                      # the card covers the frame: nothing under it for the face check to protect
+            print(f"overlay {k} titlecard ({ov['role']}, {spec['look']}) '{' '.join(spec['title']) if isinstance(spec['title'], list) else spec['title']}' at {t0:.2f}s for {D:.2f}s")
+            if ov.get("sfx") and P.get("sfx", True): sfx_events.append((t0 + 0.35, ov["sfx"], ov.get("sfx_gain", sgain(ov["sfx"]))))
+            continue
         if typ == "pixel_list":   # Nov 30 2026: numbered list, lines mosaic-pixelated until the speaker starts each point (scripts/pixel_list.py)
             revs = []
             for j, rv in enumerate(ov.get("reveal", [])):
@@ -1168,12 +1229,12 @@ def main():
         if _edge: print("CAPTION AUDIT: words stamped just outside a cut (their audio may be INSIDE it, uncaptioned): "
                         + ", ".join(f"'{w['w']}'@{w['start']:.2f}" for w in _edge))
     if not cap.get("enabled", True) and P.get("words"):   # long-form / course: nothing burned in, but keep the edited words for SRT + graphics timing
-        _we, _wn, _ = remap_words(words_src, segs)
+        _we, _wn, _ = remap_words(words_src, segs, head)
         json.dump(_we, open(os.path.join(outdir, f"{stem}.words.edited.json"), "w"))
         for w in _wn: print("WARN", w)
     if boil: boil = {**{"drawings": 3, "fps": 4, "px": 2.5, "freq": 0.04, "octaves": 2, "seed": 3}, **({} if boil is True else boil)}
     if cap.get("enabled", True) and P.get("words"):
-        words_edited, warns, _ = remap_words(words_src, segs)
+        words_edited, warns, _ = remap_words(words_src, segs, head)
         cuts, _t = [], 0.0   # edited time of every piece end (a cut, or a contiguous join: harmless there)
         for _s in segs: _t += _s["out"] - _s["in"]; cuts.append(round(_t, 3))
         mw, hl, upper, lower = cap.get("max_words", 3), cap.get("highlight", "current"), cap.get("upper", True), cap.get("lower", False)
@@ -1295,7 +1356,11 @@ def main():
             print(head + "; BLOCKER: " + "; ".join(f"{b['item']} on the face at " + ", ".join(f"{a_:.2f}-{c_:.2f}s (up to {m_} px)" for a_, c_, m_ in b["ranges"]) for b in rep["blockers"]))
         else: print(head + "; clear (nothing opaque on the face)")
         FC["blockers"] = rep["blockers"]
-    f.append(f"[{cur}]format=yuv420p[vout]")
+    # A graphic that runs to the very last frame is held with eof_action=repeat and carries a spare frame, and the picture
+    # then comes out two frames longer than the plan (it always did with an end card on a tail: "WARN expected"). A plan with a
+    # closing title card always has one, so there the picture is cut to the planned length. Other plans are left as they were.
+    _cap = f"trim=end_frame={expected_frames}," if any(o["type"] == "titlecard" for o in overlays) else ""
+    f.append(f"[{cur}]{_cap}format=yuv420p[vout]")
 
     # ---- 8. sound: voice normalised first, sound effects mixed under it at fixed gains, then only a peak limiter
     amain = "ac"

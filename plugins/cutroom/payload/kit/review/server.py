@@ -1256,6 +1256,7 @@ def find_time(spec, we):
 
 def item_label(o):
     for k in ("title", "text", "word", "query", "name"):
+        if isinstance(o.get(k), list): return re.sub(r"\s+", " ", " ".join(str(x) for x in o[k])).strip()[:70] or str(o.get("type", "item"))   # a title card's title is a list of lines
         if o.get(k): return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(o[k]))).strip()[:70]
     if isinstance(o.get("chart"), dict): return o["chart"].get("title") or "chart"
     if o.get("file"): return os.path.basename(str(o["file"]))
@@ -1554,7 +1555,8 @@ def build_timeline(e, ver, raw=False):
     src = absp(P["source"]) if P.get("source") else None
     if src and os.path.exists(src): T["raw"] = media_url(src)
     # pieces = the final cut list on the edited timeline; each belongs to the plan segment ("take") it was cut from
-    pieces, t, ti = [], 0.0, 0
+    head = float(P.get("head", 0) or 0)                   # the first frame is held this long before the first piece (an opening card): the edited timeline starts after it
+    pieces, t, ti = [], head, 0
     for f in F:
         d = f["out"] - f["in"]; mid = (f["in"] + f["out"]) / 2
         hit = lambda k: S[k]["in"] - 0.75 <= mid <= S[k]["out"] + 0.75
@@ -1602,9 +1604,15 @@ def build_timeline(e, ver, raw=False):
             spec = dict(ov)
             if lst == "overlays" and ov.get("type") == "endcard" and "at" not in ov and "on_word" not in ov:
                 spec["at"] = max(0.0, total + tail - ov.get("dur", 2.0))
+            if lst == "overlays" and ov.get("type") == "titlecard":      # opening card on the held first frame, closing card on the held last one (assemble.py)
+                closing = ov.get("role") == "close"
+                spec.setdefault("dur", (tail or 4.0) if closing else (round(head + 0.45, 3) if head else 4.5))
+                if "at" not in ov and "on_word" not in ov: spec["at"] = max(0.0, total + tail - float(spec["dur"])) if closing else 0.0
+                default_dur_k = float(spec["dur"])
+            else: default_dur_k = default_dur
             g = {"list": lst, "idx": k, "type": ov.get("type") or ("word" if lst == "text_behind" else lst), "label": item_label(ov),
                  "anchor": anchor_text(ov), "skipped": bool(ov.get("skip"))}
-            pl = place(spec, float(ov.get("dur", default_dur)), total + tail)
+            pl = place(spec, float(ov.get("dur", default_dur_k)), total + tail)
             if pl is None or g["skipped"]:
                 if not g["skipped"]: T["warnings"].append(f"{lst} {k} ({g['label']}): its anchor word was not found, so it is not in this render.")
                 continue
@@ -1671,7 +1679,7 @@ def build_timeline(e, ver, raw=False):
         for tk in takes: tk["ref"] = f"segments[{tk['i']}], source {tk['in']}-{tk['out']}"
         T["sleek"] = True
     T.update(tracks=True, editable=not sleek, swappable=bool(P.get("words") and P.get("source")), takes=takes, pieces=pieces, joins=joins, graphics=graphics, broll=broll, sounds=sounds, words=words,
-             total=round(total, 3), tail=tail, zooms=sorted({1.0, 1.12, 1.22} | {round(float(s.get("zoom", 1.0)), 3) for s in S}))
+             total=round(total, 3), tail=tail, head=round(head, 3), zooms=sorted({1.0, 1.12, 1.22} | {round(float(s.get("zoom", 1.0)), 3) for s in S}))
     if raw: T["_we"], T["_wsrc"], T["_plan"] = we, wsrc, P; T["_ppath"] = ver["plan"]
     return T
 
@@ -1800,7 +1808,7 @@ def apply_changes(T, changes):
         keep = []
         for k, it in enumerate(items):
             if k in removes[lst]: continue
-            if structural and not (lst == "overlays" and it.get("type") == "endcard" and "at" not in it and "on_word" not in it):
+            if structural and not (lst == "overlays" and it.get("type") in ("endcard", "titlecard") and "at" not in it and "on_word" not in it):
                 if not reanchor(it, lst):
                     warn.append(f"{item_label(it)} ({lst}) sat on words that are being cut, so it was removed too."); continue
                 for rv in it.get("reveal", []) if isinstance(it.get("reveal"), list) else []:
@@ -2639,6 +2647,7 @@ DRAW_SPEC = {
     "render_overlay.mjs":    (["json", "out"], {}),
     "render_text.mjs":       (["json"], {}),
     "render_pixel_list.mjs": (["json", "out", "out"], {}),
+    "render_titlecard.mjs":  (["json", "out"], {}),
     "render_sleek.mjs":      (["json"], {"--stills": "list"}),
     "render_scenes.mjs":     (["json"], {"--lint": None, "--adopt": None, "--list": None, "--keys": None, "--stills": None, "--split": None,
                                          "--only": "list", "--jobs": "int", "--at": "list", "--lint-at": "list", "--split-min": "int"}),
@@ -2651,7 +2660,7 @@ DRAW_ENV = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_AL
 
 def draw_programs():
     lesson = os.path.join(os.path.dirname(SKILL), "course-lesson-edit")
-    names = [os.path.join(SCRIPTS, n) for n in ("render_captions.mjs", "render_overlay.mjs", "render_text.mjs", "render_pixel_list.mjs", os.path.join("sleek", "render_sleek.mjs"))]
+    names = [os.path.join(SCRIPTS, n) for n in ("render_captions.mjs", "render_overlay.mjs", "render_text.mjs", "render_pixel_list.mjs", "render_titlecard.mjs", os.path.join("sleek", "render_sleek.mjs"))]
     names += [os.path.join(lesson, "editorial", "render_scenes.mjs"), os.path.join(lesson, "cardkit", "render_card.mjs")]
     return {os.path.realpath(n) for n in names if os.path.isfile(n)}
 

@@ -33,10 +33,10 @@ EDGE = 6          # a drawn graphic may take this many frames to animate in or o
 MEDIA = ("video", "gif", "archive", "stock", "screen")
 
 
-def reconcile(segs, overlays, fps, frames, say=print):
+def reconcile(segs, overlays, fps, frames, say=print, head_fr=0):
     """put stage clips and split pieces on one frame grid (see part 1 above). Changes overlays in place.
     -> {"spans": [[a, b], ...] in output frames, "closed": [...], "unfilled": [...], "outside": [...]}"""
-    spans, acc = [], 0
+    spans, acc = [], head_fr           # head_fr: frames the first frame is held before the first piece (the plan's "head")
     for s in segs:
         L = frames(s["out"]) - frames(s["in"])
         if s.get("layout") == "split":
@@ -144,7 +144,7 @@ def main():
     segs = json.load(open(stem + ".segments.json"))
     pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", video], capture_output=True, text=True)
     st = json.loads(pr.stdout)["streams"][0]; n, d = st["r_frame_rate"].split("/"); fps = float(n) / float(d); W, H = st["width"], st["height"]
-    fr = lambda t: int(round(t * fps)); spans, acc = [], 0
+    fr = lambda t: int(round(t * fps)); spans, acc = [], fr(float(P.get("head", 0) or 0))
     for s in segs:
         L = fr(s["out"]) - fr(s["in"])
         if s.get("layout") == "split":

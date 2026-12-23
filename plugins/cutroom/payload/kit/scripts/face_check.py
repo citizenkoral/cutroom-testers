@@ -67,7 +67,8 @@ def face_track(pieces, seg_start, samples, W, H, cache_dir, face_bin, tmpdir):
     need = {}   # piece index -> {frame in piece: [output frames]}
     for i in samples:
         pi = next((p for p in range(len(pieces)) if seg_start[p] <= i < seg_start[p] + pieces[p][1]), None)
-        if pi is None: pi = len(pieces) - 1; j = pieces[pi][1] - 1     # tail hold
+        if pi is None and seg_start and i < seg_start[0]: pi = 0; j = 0       # head hold: the first frame, held before the first piece
+        elif pi is None: pi = len(pieces) - 1; j = pieces[pi][1] - 1   # tail hold
         else: j = i - seg_start[pi]
         need.setdefault(pi, {}).setdefault(j, []).append(i)
     os.makedirs(cache_dir, exist_ok=True); track = {}

@@ -359,6 +359,70 @@ def app_current():
     except OSError: return None
 
 
+# ------------------------------------------------------------------------------- what the person made or changed
+# An update replaces the editor's own files, and removing the editor deletes them. Anything the person (or Claude, for
+# them) changed or added in there is copied out first. Their own graphics belong in the My Graphics folder, which sits in
+# their Library beside their videos: nothing in this program ever writes over or deletes a file there.
+GRAPHICS_NOTE = f"""My Graphics
+
+This folder is yours. {TITLE} never changes or deletes anything in it, and updates leave it alone.
+
+Ask Claude for a graphic of your own (a lesson intro, a chart, a lower third) and ask it to keep it here. Each one gets
+its own folder. To use it again, say its name: "open this lesson with my course intro".
+
+A folder called "Saved ..." holds editor files that had been changed on this Mac. An update or a removal put your copies
+there first. If you made a graphic that way, ask Claude to turn it into one of your own graphics.
+"""
+
+
+def graphics_home():
+    """the person's own graphics folder: in their Library, or in the usual Edits folder when theirs cannot be reached"""
+    r = (load_json(CONFIG, {}) or {}).get("review") or {}
+    home = os.path.expanduser(str(r.get("home") or "~/Movies/Edits")); lib = os.path.expanduser(str(r.get("library") or os.path.join(home, "Library")))
+    err = None
+    for d in dict.fromkeys((lib, os.path.expanduser("~/Movies/Edits/Library"))):
+        g = os.path.join(d, "My Graphics"); about = os.path.join(g, "About this folder.txt")
+        try:
+            os.makedirs(g, exist_ok=True)
+            if not os.path.exists(about): write_text(about, GRAPHICS_NOTE)
+            if os.access(g, os.W_OK): return g
+        except OSError as e: err = e
+    raise err or PermissionError("My Graphics cannot be written")
+
+
+def changed_files(folder):
+    """files in one installed copy of the editor that are not as they were installed -> [path inside it]"""
+    known = (load_json(os.path.join(folder, "manifest.json"), {}) or {}).get("payload_files")
+    if not known: return []
+    out = []
+    for d, ds, fs in os.walk(folder):
+        ds[:] = [x for x in ds if x != "__pycache__" and not x.startswith(".") and os.path.relpath(os.path.join(d, x), folder) != os.path.join("kit", "sfx", "bank")]
+        for n in fs:
+            p = os.path.join(d, n); rel = os.path.relpath(p, folder)
+            if rel == "manifest.json" or n.startswith(".") or n.endswith(".pyc") or os.path.islink(p): continue
+            if rel not in known or not checksum_ok(p, {"sha256": known[rel]["sha256"]}): out.append(rel)
+    return sorted(out)
+
+
+def keep_changes(folder):
+    """copy what the person changed in this installed copy into My Graphics, before the copy goes -> True when it is safe to delete it"""
+    if os.path.islink(folder) or not os.path.isdir(folder): return True
+    files = []
+    try:
+        files = changed_files(folder)
+        if not files: return True
+        g = graphics_home(); base = os.path.join(g, f"Saved {time.strftime('%Y-%m-%d')} from version {os.path.basename(folder).split('-')[0]}"); dest = base; n = 2
+        while os.path.exists(dest): dest = f"{base} ({n})"; n += 1
+        for rel in files:
+            out = os.path.join(dest, rel); os.makedirs(os.path.dirname(out), exist_ok=True); shutil.copyfile(os.path.join(folder, rel), out)
+            if os.path.getsize(out) != os.path.getsize(os.path.join(folder, rel)): raise OSError(f"{rel} was not copied whole")
+        log("kept", len(files), "changed file(s) in", dest, files[:20])
+        say(f"{len(files)} of the editor's own files had been changed or added on this Mac. Your copies are saved in {tilde(dest)}.")
+        return True
+    except OSError as e:
+        log("could not keep changed files", folder, files[:20], e); return False
+
+
 def install_app():
     bad = payload_problem()
     if bad:
@@ -372,6 +436,8 @@ def install_app():
     for extra in ("manifest.json",):
         shutil.copyfile(os.path.join(PAYLOAD, extra), os.path.join(new, extra))
     if os.path.realpath(PAYLOAD) != os.path.realpath(dst):
+        if not keep_changes(dst):
+            rmtree(new); raise Stop(f"Some of the editor's files were changed on this Mac, and there was no way to save them in {tilde(os.path.expanduser('~/Movies/Edits/Library'))}. Check that the folder can be written to and that the Mac has free space.")
         rmtree(dst); os.replace(new, dst)
     else:
         rmtree(new)                                       # this IS the installed copy running: nothing to replace
@@ -389,7 +455,9 @@ def prune_apps():
     port = current_port(); p = ping(port)
     if p and ours(p): keep.add(page_version())
     for other in os.listdir(APP):
-        if other not in keep: rmtree(os.path.join(APP, other))
+        if other in keep: continue
+        if other.endswith(".new") or keep_changes(os.path.join(APP, other)): rmtree(os.path.join(APP, other))
+        else: say(f"The older copy of the editor's files was left in place, because your changes in it could not be saved: {tilde(os.path.join(APP, other))}")
 
 
 def refresh_page():
@@ -900,6 +968,8 @@ def open_page(browser=True):
             log("page did not start", tail)
             raise Stop(f"The page did not start. Run check to see what is wrong. (Details: {tilde(os.path.join(LOGS, 'page.log'))})")
     prune_apps()
+    try: graphics_home()                                   # the person's own graphics folder is there from the first visit
+    except OSError as e: log("no My Graphics folder", e)
     url = f"http://127.0.0.1:{port}/"
     link = None
     try:                                                   # a link file in the Edits folder: the way back in without Claude
@@ -944,6 +1014,8 @@ def main():
         elif cmd == "open": open_page(browser="--no-browser" not in a)
         elif cmd == "stop": stop_page(quiet=False)
         elif cmd == "status": status()
+        elif cmd == "keep":                                # remove runs this first: 4 = something the person changed could not be saved
+            sys.exit(0 if all([keep_changes(os.path.join(APP, n)) for n in sorted(os.listdir(APP)) if n != "current" and not n.endswith(".new")] if os.path.isdir(APP) else []) else 4)
         elif cmd == "smoke":
             err = smoke(a[1] if len(a) > 1 else None); say(err or "The test video was made."); sys.exit(1 if err else 0)
         else:

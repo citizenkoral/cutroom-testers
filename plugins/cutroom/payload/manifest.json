@@ -1,7 +1,7 @@
 {
- "version": "0.3.6",
+ "version": "0.3.8",
  "built": "2026-12-22",
- "payload_sha": "8938696f930b358a6593c869b2c4120e22d7c18ed4b16931a125e80731cddc32",
+ "payload_sha": "899db2addb3f2e14b103579431e6fe9feafe5c541df78b9ece97570c8afc431f",
  "steps": [
   {
    "id": "python",
@@ -745,7 +745,7 @@
    "mode": 420
   },
   "product.json": {
-   "sha256": "28d6ce004f9b70157a0a38229f2edaf5e3ecf6922c998bf7b27538c25d1f8e6e",
+   "sha256": "5d10b2d65d7011f23070193184f9e4eba96269417ae052150883354540cfd3a3",
    "mode": 420
   },
   "kit/settings.default.json": {
@@ -821,7 +821,7 @@
    "mode": 420
   },
   "kit/review/server.py": {
-   "sha256": "d1c24f3d6c7e4b277c21733c49d19720f0750d8ce95ef649cd874f9921698d95",
+   "sha256": "40fc4072091d0dd48f9bae43e7f4bb0862d07df55753ad4e2f6f22b09b895df2",
    "mode": 420
   },
   "kit/review/style_check.py": {
@@ -853,7 +853,7 @@
    "mode": 493
   },
   "kit/scripts/assemble.py": {
-   "sha256": "5014fe9caa486f6593404469f701b21d9139ac6234f59d70dfcbed4801f58198",
+   "sha256": "fdd9c8b0b21167500ea434c3f933e8003f504c2fcb46460deba7c20d24d52332",
    "mode": 493
   },
   "kit/scripts/broll.sh": {
@@ -877,7 +877,7 @@
    "mode": 493
   },
   "kit/scripts/face_check.py": {
-   "sha256": "20513b0ea3c16906dfa082fa7d890d6fbc89cef1494967b937430adbab4e5822",
+   "sha256": "1c998829835c303ff98fe6099f6689b344b21559ea2c30d723b5e2c8451d18d0",
    "mode": 420
   },
   "kit/scripts/face_rects": {
@@ -913,7 +913,7 @@
    "mode": 420
   },
   "kit/scripts/panel_check.py": {
-   "sha256": "97fe394e3bbeb41487cf8d9e780641632d98f6ffae6207e1b98b6b7ca0cd25d0",
+   "sha256": "930d5e5db5fff69f115ff7ffca0d77004fd274143e71a8c179e7e82a0fe50c53",
    "mode": 420
   },
   "kit/scripts/paper_card.py": {
@@ -962,6 +962,10 @@
   },
   "kit/scripts/render_text.mjs": {
    "sha256": "233ae72ca29887ae0ebb733d52954b262fe02dd33b403322b1c1b83db3a9b20e",
+   "mode": 420
+  },
+  "kit/scripts/render_titlecard.mjs": {
+   "sha256": "ed4b33beaf6626c018a763f6aa2e87ff186231ea866459a97c9daaa943178572",
    "mode": 420
   },
   "kit/scripts/sfx_bank.py": {
@@ -1033,11 +1037,11 @@
    "mode": 420
   },
   "tool/launcher.sh": {
-   "sha256": "8612a5e8390928e561a1c7a69046470f583b956cd3ac08ca18b8ae8cfbf67d63",
+   "sha256": "99d1f51756fb41cd3622faaa3c1b7a756a8d50abfbf7a0ba04402aed31c86b20",
    "mode": 493
   },
   "tool/remove.sh": {
-   "sha256": "45ba22052603213f70ffde67bd64f6e3ca77c788f277dd578dd469cbaa59fc57",
+   "sha256": "f5c7f9a87185e4819fb0adf437475d14bd6b307f6ab29bcb2fde0202889c5f6a",
    "mode": 493
   },
   "tool/setup.sh": {
@@ -1045,7 +1049,7 @@
    "mode": 493
   },
   "tool/tool.py": {
-   "sha256": "70d7840335c80fa3b3df380f7c48c987d1406974c50c720a8cb69ef30d42bb78",
+   "sha256": "57a059f874c6c8f7e58f50b337de7b9fad306fe0753f56e3119cc048694abfdf",
    "mode": 420
   }
  }

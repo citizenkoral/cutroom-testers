@@ -16,6 +16,8 @@ Updating has two halves:
 
    It only fetches what changed, keeps the person's settings and videos, and restarts the page when no edit is running. It ends like setup does: "All set.", or exit code 75 (still working: run it again), or a "Setup stopped:" sentence to pass on as it is.
 
+An update never touches the person's settings, Library, styles, My Graphics folder or videos. If the output says that changed files were saved, pass that on: someone had changed the editor's own files, the update replaced them, and the person's copies are in the folder it names. Offer to turn them into a graphic of their own in My Graphics, so the next update leaves it alone. Never copy the saved files back over the editor's files.
+
 `/bin/sh "${CLAUDE_PLUGIN_ROOT}/payload/tool/launcher.sh" status` says which version is on this Mac.
 
 When the update ends with "All set.", read `${CLAUDE_PLUGIN_ROOT}/CHANGELOG.md` and tell the person, in two or three plain sentences, what is new since the version they had. If they ask "what's new in the editor" at any other time, answer from that file.

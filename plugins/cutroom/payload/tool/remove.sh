@@ -35,9 +35,16 @@ if [ "$GO" != "--yes" ]; then
   echo "This would remove $TITLE from this Mac:"
   echo "  - its own folder, $HOME_DIR (${size:-about 1.5 GB}): the tools, the speech model and your settings"
   echo "  - the page that runs in the background"
-  echo "It would NOT touch your videos and edits in $edits."
+  echo "It would NOT touch your videos, edits, Library or graphics in $edits."
   echo "To go ahead, run remove again with --yes."
   exit 3
+fi
+
+# anything the person changed in the editor's own files is copied to their My Graphics folder first
+PYBIN="$HOME_DIR/runtime/python/bin/python3"
+if [ -x "$PYBIN" ]; then
+  "$PYBIN" -I -B "$PAYLOAD/tool/tool.py" keep
+  if [ $? -eq 4 ]; then echo "Remove stopped: some of the editor's files were changed on this Mac and could not be saved in your Edits folder. Nothing was removed. Check that the folder can be written to, then run remove again."; exit 1; fi
 fi
 
 if alive_pid="$(cat "$HOME_DIR/setup.pid" 2>/dev/null)" && [ -n "$alive_pid" ] && kill -0 "$alive_pid" 2>/dev/null; then kill "$alive_pid" 2>/dev/null; fi
@@ -57,5 +64,5 @@ fi
 rm -rf "$HOME_DIR"
 if [ -e "$HOME_DIR" ]; then echo "Most of $TITLE was removed, but $HOME_DIR could not be deleted completely. You can drag it to the Trash."; exit 1; fi
 echo "$TITLE was removed from this Mac (${size:-its folder} freed)."
-echo "Your videos and edits in $edits were not touched."
+echo "Your videos, edits, Library and graphics in $edits were not touched."
 echo "Last step, if you want it gone from Claude too: remove the plugin in Claude's Plugins screen."
