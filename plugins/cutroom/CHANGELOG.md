@@ -2,6 +2,10 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.4.2 (December 24, 2026)
+
+- **Updating is one step.** Say "update the editor" and it looks for a newer version, installs it, and tells you what is new. Before, you had to refresh the list in Claude's Plugins screen first, or it would call an old version the latest.
+
 ## 0.4.1 (December 23, 2026)
 
 - **Editing a whole project works on every Mac.** On a Mac with only the Claude app, "Edit these videos" now gives you one line to paste for all of them. Before, it did nothing there.

@@ -17,7 +17,7 @@ transcript, your notes and still pictures from the video through your own Claude
 | "Set up the editor" | One time. Downloads what the editor needs (about 700 MB, usually 3 to 8 minutes). No password. |
 | "Check my setup" | Tests each piece and says, in one sentence each, what is wrong and what to do. |
 | "Open the editor" | Opens the page with your videos. It keeps running when Claude is closed. |
-| "Update the editor" | Brings this Mac in line after the plugin is updated in Claude. |
+| "Update the editor" | Looks for a newer version, installs it, and brings this Mac in line. One step. |
 | "Remove the editor" | Takes the editor's tools and settings off this Mac. Your videos stay. |
 
 ## Where things live
