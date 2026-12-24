@@ -1,0 +1,27 @@
+{
+ "id": "cinema",
+ "name": "Movie frame",
+ "kind": "layout",
+ "about": "Black bars close in, with a quiet line of text in the lower one.",
+ "words": "cinematic letterbox black bars film movie dramatic story",
+ "dur": 4.0,
+ "captions": false,
+ "fields": [
+  {
+   "key": "text",
+   "label": "The words",
+   "kind": "words",
+   "sample": "I almost quit that night"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<i class=\"a\"></i><i class=\"z\"></i><p>{text}</p>",
+    "css": ".a,.z{position:absolute;left:0;right:0;height:17%;background:#000}.a{top:0;animation:a .6s cubic-bezier(.6,0,.2,1) both,ao .4s calc(var(--dur) - .4s) ease-in forwards}.z{bottom:0;animation:z .6s cubic-bezier(.6,0,.2,1) both,zo .4s calc(var(--dur) - .4s) ease-in forwards}p{position:absolute;left:6%;right:6%;bottom:6.5%;text-align:center;font-size:calc(var(--u)*6);font-weight:500;font-style:italic;animation:t .6s .6s both,to .25s calc(var(--dur) - .5s) forwards}@keyframes a{from{transform:translateY(-100%)}}@keyframes ao{to{transform:translateY(-100%)}}@keyframes z{from{transform:translateY(100%)}}@keyframes zo{to{transform:translateY(100%)}}@keyframes t{from{opacity:0}}@keyframes to{to{opacity:0}}"
+   }
+  }
+ ]
+}

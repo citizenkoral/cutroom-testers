@@ -2,6 +2,19 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.4.1 (December 23, 2026)
+
+- **Editing a whole project works on every Mac.** On a Mac with only the Claude app, "Edit these videos" now gives you one line to paste for all of them. Before, it did nothing there.
+- **The pasted line remembers what you picked.** Short reel or whole video, your style, your brand and your project all go along with it.
+
+## 0.4.0 (December 23, 2026)
+
+- **Moves.** A Move is one trick you can drop into any video: a text effect, a transition or a layout. They are in the last tab of your Library, all playing, so you can find one by looking even when you cannot remember its name. Twelve come ready-made.
+- **Find one by describing it.** Type "the big word behind me" in the Moves tab, or say it in a note. If more than one fits, the editor uses the closest and asks about the others.
+- **Make your own version of something you saw.** Paste a link from YouTube or Instagram, or drop in a screen recording. Say when it happens and what you like about it. With a link, you paste one line into the Claude app, and Claude opens the video in a browser and looks at that moment; nothing is downloaded. It makes your version in your colors and font. You see the two side by side, then save it, ask for a change, or throw it away.
+- **Real transitions.** Punch through a cut, whip across, sweep color bars over it, or flash.
+- Your Moves are kept in your Library, so updates never touch them. The clip or stills a Move came from stay on your Mac.
+
 ## 0.3.9 (December 23, 2026)
 
 - **Projects.** One place for a whole course or series. Drop everything in at once, even a whole folder. The editor listens to each file and sorts it: recordings, voice, b-roll, music, photos and scripts. Every recording becomes a video of its own, and all of them can use the rest.

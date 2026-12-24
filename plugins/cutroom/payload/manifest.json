@@ -1,7 +1,7 @@
 {
- "version": "0.3.9",
+ "version": "0.4.1",
  "built": "2026-12-23",
- "payload_sha": "1a0f6356ac846b9d99180bfecd0d33359dcb1ad01070e12611cf806fe5f5f67e",
+ "payload_sha": "fbda2da55a634d9ab9af43e2a69cff23236587e2b31486aea0f24af94a9609dc",
  "steps": [
   {
    "id": "python",
@@ -745,11 +745,167 @@
    "mode": 420
   },
   "product.json": {
-   "sha256": "bfbf5bdb08a7b8e73ce146c621ce6eab9bad7dc92e224ecdb9ada51b1353dd56",
+   "sha256": "9146317f9772cbf321de8246423956d98709be2ec1d7b304d7af0d9fa103cbd5",
    "mode": 420
   },
   "kit/settings.default.json": {
    "sha256": "7674cfe8d0687154e215d3835dd962f835713a2c96f627654918a6051f9720dd",
+   "mode": 420
+  },
+  "kit/moves/color-bars/move.json": {
+   "sha256": "e218baceda86fd6d5019b70890017122c88c9d450a5fb78395a3da4bde9a16eb",
+   "mode": 420
+  },
+  "kit/moves/color-bars/poster.jpg": {
+   "sha256": "1e975ab4ae863348325011e6f8a272ba837d882aa589f5ce472250b9a6fa8428",
+   "mode": 420
+  },
+  "kit/moves/color-bars/preview.mp4": {
+   "sha256": "2a9fc1cfef9f1316e0a7d7114ef6444281fec3146dadd8c7eafdd46b669491f0",
+   "mode": 420
+  },
+  "kit/moves/_demo/picture.jpg": {
+   "sha256": "faf68aa123cdfce0bc96bc55a87eebaa2e18ca3fb8c410f58354826a191f2f63",
+   "mode": 420
+  },
+  "kit/moves/_demo/speaker-cutout.mp4": {
+   "sha256": "969722c676082627c2655d79707ec1fac344df709c232605036a9f47a46c2d39",
+   "mode": 420
+  },
+  "kit/moves/_demo/speaker.mp4": {
+   "sha256": "6039abec3c5e82f9261946012049efc8a560996b1574d5efbc19eb0e3461c1dc",
+   "mode": 420
+  },
+  "kit/moves/rise-from-line/move.json": {
+   "sha256": "33662cae7f8d88c277d065e00b80cdd8d952051f061fb335b5e8c7ba4e311303",
+   "mode": 420
+  },
+  "kit/moves/rise-from-line/poster.jpg": {
+   "sha256": "0bf6492194bb9b53ddd1432831880cdaa03d1d1968df9ca1af2a01559610ac51",
+   "mode": 420
+  },
+  "kit/moves/rise-from-line/preview.mp4": {
+   "sha256": "1fd7ad798955167a16c73db89bbfb173c6674f12ae7e8fdb9acbb9781edc2d36",
+   "mode": 420
+  },
+  "kit/moves/flash-cut/move.json": {
+   "sha256": "c470532a577aff0591537d19578362ae3e0164ec3e55b16f58d7f01771aaab27",
+   "mode": 420
+  },
+  "kit/moves/flash-cut/poster.jpg": {
+   "sha256": "6d7199b1715b7dea09f7b76a5ebfaf9e0715abd8beefd76fb7f8bf2d26fc6fc2",
+   "mode": 420
+  },
+  "kit/moves/flash-cut/preview.mp4": {
+   "sha256": "75dab87b34eb734e553c58be38928517ebf4ef8a07334f47075a8a9068be95ba",
+   "mode": 420
+  },
+  "kit/moves/whip-pan/move.json": {
+   "sha256": "b6af0d475f8d0d1c3a1281545893e65238333753505c58b625b99a23dedd9eca",
+   "mode": 420
+  },
+  "kit/moves/whip-pan/poster.jpg": {
+   "sha256": "e6632c52ae799dcf65cbb3ca5952a73bb13f0533229ae7c7d45a3dab739e5c6c",
+   "mode": 420
+  },
+  "kit/moves/whip-pan/preview.mp4": {
+   "sha256": "e6a7ce55041ebb152ebc493fe354046e74aa4975e45ad963c7cc5b35e5b9ce3a",
+   "mode": 420
+  },
+  "kit/moves/cinema/move.json": {
+   "sha256": "30cc29cd1c7f9758cababec70db2ce86dcb08cefe5ab379154acd509daa4ff68",
+   "mode": 420
+  },
+  "kit/moves/cinema/poster.jpg": {
+   "sha256": "9dc28f3a210bcbbda0649f0eb61369434ab3c0c32bedb8abf63525cbb26b2439",
+   "mode": 420
+  },
+  "kit/moves/cinema/preview.mp4": {
+   "sha256": "a18385dc36a65c1764bee536e75ad71c918baba8bb3251aa10b1a56c7bf30cb3",
+   "mode": 420
+  },
+  "kit/moves/words-land/move.json": {
+   "sha256": "90fc62d81017200d78ba905959efd5b5a8998fbb2d1073094cdb6d3337c508e0",
+   "mode": 420
+  },
+  "kit/moves/words-land/poster.jpg": {
+   "sha256": "1c14c6d81a401f2638055795091cd6bbd3a88c6087ceee0fb3c8d5ad353a3f0c",
+   "mode": 420
+  },
+  "kit/moves/words-land/preview.mp4": {
+   "sha256": "38af5637ca9c5f90d2b7d2b8c26be429fe2b1aca8907faa1d5a38197a3447dfe",
+   "mode": 420
+  },
+  "kit/moves/word-behind/move.json": {
+   "sha256": "0899bc706129c05e548d1b409bf7bd911f8065eab55e5911c007c3c96e99b835",
+   "mode": 420
+  },
+  "kit/moves/word-behind/poster.jpg": {
+   "sha256": "826ea0102b867e93fcc4bff06982b4c20ad2f484b1108bbc2513d6e1fa0a20a7",
+   "mode": 420
+  },
+  "kit/moves/word-behind/preview.mp4": {
+   "sha256": "1d8376d37cff46ae6d62c86b082aa0fb1db9fa320af81e5e84c2232c5c923f99",
+   "mode": 420
+  },
+  "kit/moves/typed-out/move.json": {
+   "sha256": "823a10e45a59dd84e0a5feb71b8eebee0904f34b5ba705c9fabb8322061fd43a",
+   "mode": 420
+  },
+  "kit/moves/typed-out/poster.jpg": {
+   "sha256": "34f2b8f5034dc25d2e8ca41d369d101da2a55eecb6b4f763e3eb4e2451631db1",
+   "mode": 420
+  },
+  "kit/moves/typed-out/preview.mp4": {
+   "sha256": "15e4269a76f904944b953f65c1652f7d48364e99ca82be28e6a111939a9f1740",
+   "mode": 420
+  },
+  "kit/moves/picture-behind/move.json": {
+   "sha256": "5cc8174d4c7c3c1aec25a2910505c57d06251b1ee079b1105d0a53334930ff5a",
+   "mode": 420
+  },
+  "kit/moves/picture-behind/poster.jpg": {
+   "sha256": "4a3ba5c498bfeded0c85a47046c472d742335d1934fb3549653acf9581dc5619",
+   "mode": 420
+  },
+  "kit/moves/picture-behind/preview.mp4": {
+   "sha256": "6e3f248675adb753f8e572376e7197e82b79627f60ad672f025c4588b5eb09c0",
+   "mode": 420
+  },
+  "kit/moves/poster-frame/move.json": {
+   "sha256": "c3ed36d9ef1c3aab8ea51259d25f8f33ce3f0b1d131ba68bb48494a2e34de5a4",
+   "mode": 420
+  },
+  "kit/moves/poster-frame/poster.jpg": {
+   "sha256": "4c4d7becda7ebd7cb903bdee6a52e359e3eef3f315d78247515e22c4f21a421e",
+   "mode": 420
+  },
+  "kit/moves/poster-frame/preview.mp4": {
+   "sha256": "b3efa00a68cc13d2338bb76418208d087bd6402d83816e50173258eeba347531",
+   "mode": 420
+  },
+  "kit/moves/marker-swipe/move.json": {
+   "sha256": "1c8660cfa679fec5bf53c6e1464846f2c68acb7ce42fa7fdd9d3c248f795fc83",
+   "mode": 420
+  },
+  "kit/moves/marker-swipe/poster.jpg": {
+   "sha256": "502649e1adae679aafc9439d5fcc1dc0b49a8533b602283d8c1dd45bba8c3ea9",
+   "mode": 420
+  },
+  "kit/moves/marker-swipe/preview.mp4": {
+   "sha256": "d27cbe310a874839b39cc77c086a3835e196bb4ab474fb5715ec3c3dde9c6d44",
+   "mode": 420
+  },
+  "kit/moves/punch-through/move.json": {
+   "sha256": "b7591e900abcf61370628c104d835073a1107560dbde6975cfd4647620d57977",
+   "mode": 420
+  },
+  "kit/moves/punch-through/poster.jpg": {
+   "sha256": "c7d4381a7d57dbd08b14335b3a0e17c3173933cf7610c035146dc446188a4661",
+   "mode": 420
+  },
+  "kit/moves/punch-through/preview.mp4": {
+   "sha256": "cd3a5862952fd714e62c6129bb62fce84605abc2b46027c2c5af485b35a35675",
    "mode": 420
   },
   "kit/plans/example-callouts.json": {
@@ -845,7 +1001,7 @@
    "mode": 420
   },
   "kit/review/server.py": {
-   "sha256": "af70f71c4733dce2fd4e61a9ec11c8966424541d0b127616a331ba918f2809af",
+   "sha256": "434e095239b5677312d518def5b47d0a3c79ac5a5232b832a45f9e9eaa1366da",
    "mode": 420
   },
   "kit/review/style_check.py": {
@@ -861,15 +1017,15 @@
    "mode": 420
   },
   "kit/review/web/app.css": {
-   "sha256": "a0c4b8b6dd40a55e7cd3c5a34812660b977cf39398afd204bb3db5a10a6b7c25",
+   "sha256": "0452161e3bc8e35d89464ffa5c77c9f18df8e8fc00fcfeddc30c890ac8a64bf4",
    "mode": 420
   },
   "kit/review/web/app.js": {
-   "sha256": "ed020b99386a7afc5ed04ff0e8990b8188aea7bf534532e46f1f5f2818e6ba33",
+   "sha256": "d73dc767284fec2707b205dec8e4a2dedfdca97232c9126b2c0dd0c8010553e9",
    "mode": 420
   },
   "kit/review/web/index.html": {
-   "sha256": "c3899b18da44b06966a05610aed8635ff53753f37aae5a3837b73b75ab2a8673",
+   "sha256": "b499c4ceb2b07436e11f0184ebd83ce779c28ea5bf2cf57fe88284bff44f7b45",
    "mode": 420
   },
   "kit/scripts/archive.py": {
@@ -877,7 +1033,7 @@
    "mode": 493
   },
   "kit/scripts/assemble.py": {
-   "sha256": "057fab74d1b5e0c7893c7325b479cf34103b524ea086c548e4b6fa8bf97d5d5f",
+   "sha256": "088f4a0ad59a6198923ae95535a131a60ccae73ff42496edbdf2f65475679217",
    "mode": 493
   },
   "kit/scripts/broll.sh": {
@@ -922,6 +1078,10 @@
   },
   "kit/scripts/looks.py": {
    "sha256": "315428cecab8533f24c2912cb7ee487f1f604eb97129a6d9e1a12b63a49a562e",
+   "mode": 420
+  },
+  "kit/scripts/moves.py": {
+   "sha256": "bf5031a64970f3392d6719b5f0750efe1a6868e7d3aeb353239af016fc504e34",
    "mode": 420
   },
   "kit/scripts/normalize_words.py": {
@@ -986,6 +1146,10 @@
   },
   "kit/scripts/render_pixel_list.mjs": {
    "sha256": "21a2feda53c46c99dd6a2584d372ac796fe9c37d6197d92d387945d8fc3f897a",
+   "mode": 420
+  },
+  "kit/scripts/render_scene.mjs": {
+   "sha256": "6c43f9a205c89f8099dce65d8a4d51d426f78c388e4a718fbec4e72e1436c7d7",
    "mode": 420
   },
   "kit/scripts/render_sidepanel.mjs": {
@@ -1133,7 +1297,7 @@
    "mode": 420
   },
   "tool/launcher.sh": {
-   "sha256": "6937ee48c7c62ca4928e93a585cc786469660cb9e6e3c16ea705f331a1b3315b",
+   "sha256": "f545086f82865434dbb7aaa198434ff577d85d0b06ff97e463d85d50e576f958",
    "mode": 493
   },
   "tool/remove.sh": {

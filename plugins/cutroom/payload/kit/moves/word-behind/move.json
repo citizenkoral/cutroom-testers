@@ -1,0 +1,27 @@
+{
+ "id": "word-behind",
+ "name": "Word behind you",
+ "kind": "text",
+ "about": "One huge word stands behind the speaker's head and rises into place.",
+ "words": "big giant text behind head person depth 3d layered background word",
+ "dur": 2.6,
+ "fields": [
+  {
+   "key": "text",
+   "label": "One short word",
+   "kind": "words",
+   "sample": "FOCUS"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"b\"><div class=\"t\" fit>{text}</div></div>",
+    "css": ".b{position:absolute;left:3%;right:3%;top:7%;height:22%}.t{height:100%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--u)*44);line-height:1;font-weight:900;letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap;color:var(--accent);animation:up .5s cubic-bezier(.16,1,.3,1) both,out .25s calc(var(--dur) - .25s) ease-in forwards}@keyframes up{from{transform:translateY(60%) scale(.9);opacity:0}}@keyframes out{to{opacity:0;transform:translateY(12%)}}",
+    "behind": true
+   }
+  }
+ ]
+}

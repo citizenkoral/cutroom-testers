@@ -1,0 +1,44 @@
+{
+ "id": "punch-through",
+ "name": "Punch through the cut",
+ "kind": "transition",
+ "about": "The picture rushes in just before the cut and settles just after it.",
+ "words": "zoom punch push in crash fast energy whoosh",
+ "dur": 0.5,
+ "center": 0.22,
+ "fields": [],
+ "parts": [
+  {
+   "list": "treatments",
+   "item": {
+    "type": "camera",
+    "blur": 5,
+    "keys": [
+     {
+      "t": 0,
+      "zoom": 1
+     },
+     {
+      "t": 0.22,
+      "zoom": 1.7
+     },
+     {
+      "t": 0.221,
+      "zoom": 1.45
+     },
+     {
+      "t": 0.5,
+      "zoom": 1
+     }
+    ]
+   }
+  },
+  {
+   "list": "sounds",
+   "start": 0,
+   "item": {
+    "name": "whoosh"
+   }
+  }
+ ]
+}

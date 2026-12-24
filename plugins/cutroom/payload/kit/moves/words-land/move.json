@@ -1,0 +1,27 @@
+{
+ "id": "words-land",
+ "name": "Words land as you say them",
+ "kind": "text",
+ "about": "Each word drops in on the beat it is said, and the newest one is in your color.",
+ "words": "one word at a time kinetic pop beat bounce sync spoken caption",
+ "dur": 3.0,
+ "captions": false,
+ "fields": [
+  {
+   "key": "text",
+   "label": "The sentence, as it is said",
+   "kind": "words",
+   "sample": "this changes everything"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"b\" fit><p split=\"words\">{text}</p></div>",
+    "css": ".b{position:absolute;left:7%;right:7%;top:62%;height:26%;font-size:calc(var(--u)*15);line-height:1.02;font-weight:900;text-transform:uppercase;text-align:center;letter-spacing:-.02em;animation:out .2s calc(var(--dur) - .2s) forwards}.w{margin:0 .1em;text-shadow:0 .04em .18em rgba(0,0,0,.55);animation:land .28s var(--at) cubic-bezier(.2,1.5,.4,1) both,cool .3s calc(var(--at) + .4s) both}@keyframes land{from{opacity:0;transform:translateY(-.5em) scale(1.35)}}@keyframes cool{from{color:var(--accent)}to{color:#fff}}@keyframes out{to{opacity:0}}"
+   }
+  }
+ ]
+}

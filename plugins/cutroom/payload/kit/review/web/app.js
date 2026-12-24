@@ -799,21 +799,24 @@ function modelMenu(btn) {
 const NO_CLAUDE = /\(claude\) was not found/;      // what a server from before can_go says when it looks and finds none
 async function sayInClaude() {
   let j;
-  try { j = await api('/api/send', { edit: S.edit, brief: (($('#brief') || {}).value ?? localStorage.getItem(briefKey()) ?? '').trim() }); }
+  try { j = await api('/api/send', { edit: S.edit, brief: (($('#brief') || {}).value ?? localStorage.getItem(briefKey()) ?? '').trim(), make: S.T.footage && cap('makes') ? makeFor(curEdit()) : null }); }
   catch (err) { return toast(err.message); }
   const foot = !!S.T.footage; S.R = { ...S.R, ...j.review }; S.sent = simple() ? null : j.prompt;
-  let copied = false; try { await navigator.clipboard.writeText(j.prompt); copied = true; } catch (e) { /* the box holds it, selected */ }
-  const ta = h('textarea', { class: 'fview', id: 'sayline', rows: '4', readonly: true }); ta.value = j.prompt;
+  await pasteBox(j.prompt, foot ? 'the edit' : 'the changes', foot ? 'the first cut shows up here by itself.' : 'the new version shows up here by itself.');
+  renderTabs(); if (foot) loadEdits(true);
+}
+async function pasteBox(line, what, then) {      // the one step a person does by hand on a Mac with only the Claude app
+  let copied = false; try { await navigator.clipboard.writeText(line); copied = true; } catch (e) { /* the box holds it, selected */ }
+  const ta = h('textarea', { class: 'fview', id: 'sayline', rows: '4', readonly: true }); ta.value = line;
   modal(h('div', { class: 'mt', text: 'One step in the Claude app' }),
-    h('div', { class: 'mnote', text: `This page cannot start ${foot ? 'the edit' : 'the changes'} by itself on this Mac. Open the Claude app, start a new chat, and paste this line:` }),
+    h('div', { class: 'mnote', text: `This page cannot start ${what} by itself on this Mac. Open the Claude app, click the Code tab, start a new chat there, and paste this line:` }),
     ta,
-    h('div', { class: 'mnote', id: 'saynote', text: (copied ? 'It is already copied, so Cmd+V pastes it. ' : 'Press Cmd+C to copy it. ') + `When Claude says it is done, the ${foot ? 'first cut' : 'new version'} shows up here by itself.` }),
-    h('div', { class: 'mnote dimx', text: 'Why: the button needs Claude\u2019s command-line program, and this Mac does not have it. Your notes are saved either way.' }),
+    h('div', { class: 'mnote', id: 'saynote', text: (copied ? 'It is already copied, so Cmd+V pastes it. ' : 'Press Cmd+C to copy it. ') + `When Claude says it is done, ${then}` }),
+    h('div', { class: 'mnote dimx', text: 'Why: the button needs Claude\u2019s command-line program, and this Mac does not have it. Nothing you wrote is lost either way.' }),
     h('div', { class: 'macts' },
-      h('button', { text: copied ? 'Copy again' : 'Copy', onclick: () => navigator.clipboard.writeText(j.prompt).then(() => toast('Copied.')).catch(() => { ta.focus(); ta.select(); toast('Press Cmd+C to copy it.'); }) }),
+      h('button', { text: copied ? 'Copy again' : 'Copy', onclick: () => navigator.clipboard.writeText(line).then(() => toast('Copied.')).catch(() => { ta.focus(); ta.select(); toast('Press Cmd+C to copy it.'); }) }),
       h('button', { class: 'primary', text: 'Done', onclick: closeModal })));
   if (!copied) { ta.focus(); ta.select(); }
-  renderTabs();
 }
 async function startGo() {
   closeMenu();
@@ -1810,14 +1813,21 @@ function startAll(pid) {      // a project's own Start takes only its videos, in
     const n = picked().length;
     go.textContent = n ? `Start ${n}` : 'Start'; go.disabled = !n;
     seg.innerHTML = ''; if (mk && S.makes.length > 1) seg.append(makeSeg(mk, id => { mk = id; draw(); }));
-    hint.textContent = (mk ? makeOf(mk).hint + '. ' : '') + `One at a time, in this order, on ${goModelName()}. You can close this page. The computer has to stay awake.`;
+    hint.textContent = (mk ? makeOf(mk).hint + '. ' : '') + (S.canGo === false ? 'One at a time, in this order. You get one line to paste into the Claude app. The computer has to stay awake.' : `One at a time, in this order, on ${goModelName()}. You can close this page. The computer has to stay awake.`);
   };
   go.onclick = async () => {
     askToNotify();
     const all = ta.value.trim(), items = picked().map(e => ({ edit: e.id, make: mk, brief: [localStorage.getItem('review.brief.' + e.id) || '', all].map(x => x.trim()).filter(Boolean).join(' ') }));
     go.disabled = true;
+    const byHand = async () => {      // one line for all of them
+      const j = await api('/api/send/many', { items });
+      if (mk) localStorage.setItem('review.make.' + shapeOf(picked()[0]), mk);
+      items.forEach(it => localStorage.removeItem('review.brief.' + it.edit));
+      await loadEdits(true); return pasteBox(j.prompt, j.n > 1 ? 'these edits' : 'the edit', j.n > 1 ? 'each video shows up here as it is finished.' : 'the first cut shows up here by itself.');
+    };
     try {
-      const j = await api('/api/queue', { items, model: goModel() });
+      if (S.canGo === false) return await byHand();
+      let j; try { j = await api('/api/queue', { items, model: goModel() }); } catch (err) { if (!NO_CLAUDE.test(err.message)) throw err; S.canGo = false; return await byHand(); }
       if (mk) localStorage.setItem('review.make.' + shapeOf(picked()[0]), mk);
       items.forEach(it => localStorage.removeItem('review.brief.' + it.edit));
       closeModal(); S.goHidden = null; await loadEdits(true); setGo(j.go); setQueue(j.queue); if (S.T) renderTabs();
@@ -2002,6 +2012,7 @@ const libOpen = () => !!$('#modal .mbox.lib');
 async function openLibrary() {
   if (!cap('library')) return toast('Restart the review page to turn on the library.');
   try { LIB.data = await api('/api/library'); } catch (err) { return toast(err.message); }
+  MV.open = null; MV.find = ''; MV.hits = null; if (LIB.data.learn && (MV.busy(LIB.data.learn) || LIB.data.learn.state === 'handed')) pollLearn();
   LIB.peek = null; LIB.confirm = false; if (!LIB.dirty) { LIB.form = null; LIB.said = ''; }
   S.styles = (LIB.data.styles || []).map(x => ({ id: x.id, name: x.name, shape: x.shape, brand: x.brand }));
   const d = LIB.data.draft; if (d && d.state === 'running') pollDraft(); else if (d) draftDone(d);
@@ -2048,11 +2059,11 @@ function libFilesBody(L) {
 }
 function drawLibrary() {
   const L = LIB.data; if (!L) return;
-  const tab = LIB.tab === 'brand' && cap('brands') ? 'brand' : LIB.tab === 'style' && cap('styles') ? 'style' : 'files', brand = tab === 'brand';
+  const tab = LIB.tab === 'brand' && cap('brands') ? 'brand' : LIB.tab === 'style' && cap('styles') ? 'style' : LIB.tab === 'moves' && cap('moves') ? 'moves' : 'files', brand = tab === 'brand';
   const was = $('#modal .lbody'), top = was && was.dataset.tab === tab ? was.scrollTop : 0, a = document.activeElement;
   const typing = a && a.classList && a.classList.contains('lnote') ? { key: a.dataset.key, value: a.value, at: a.selectionStart } : null;
   V.pause();
-  const names = [['files', 'Files'], ['brand', 'Brand sheet']].concat(cap('styles') ? [['style', 'Styles']] : []);
+  const names = [['files', 'Files'], ['brand', 'Brand sheet']].concat(cap('styles') ? [['style', 'Styles']] : [], cap('moves') ? [['moves', 'Moves']] : []);
   const tabs = cap('brands') ? h('div', { class: 'seg ltabs' }, names.map(([id, t]) =>
     h('button', { type: 'button', class: tab === id ? 'on' : '', text: t, onclick: () => {
       if (id === tab) return;
@@ -2061,8 +2072,8 @@ function drawLibrary() {
       if (id === 'brand' && LIB.held) { const d = LIB.held; LIB.held = null; return draftDone(d); }
       drawLibrary();
     } }))) : null;
-  modal(h('div', { class: 'lib-head' }, h('div', { class: 'mt', text: 'Library' }), tabs), brand ? libBrandBody(L) : tab === 'style' ? libStyleBody(L) : libFilesBody(L));
-  $('#modal .mbox').classList.add('lib'); const lb = $('#modal .lbody'); lb.dataset.tab = tab; lb.scrollTop = top; libStat(); brandStat();
+  modal(h('div', { class: 'lib-head' }, h('div', { class: 'mt', text: 'Library' }), tabs), brand ? libBrandBody(L) : tab === 'style' ? libStyleBody(L) : tab === 'moves' ? libMovesBody(L) : libFilesBody(L));
+  $('#modal .mbox').classList.add('lib'); const lb = $('#modal .lbody'); lb.dataset.tab = tab; lb.scrollTop = top; libStat(); brandStat(); if (tab === 'moves') movesShown();
   if (typing) { const el = $$('#modal .lnote').find(x => x.dataset.key === typing.key); if (el) { el.value = typing.value; el.focus(); try { el.setSelectionRange(typing.at, typing.at); } catch (err) { /* nothing to restore */ } } }
 }
 
@@ -2274,6 +2285,7 @@ function libStyleBody(L) {
       h('button', { id: 'bdone', type: 'button', text: 'Done', onclick: () => { if (LIB.dirty) return toast('Save or undo your changes first.'); closeModal(); } }))];
 }
 async function libAdd(files, shelf) {
+  if (LIB.tab === 'moves' && cap('moves') && libOpen() && !shelf) return moveClip(files);
   if (!cap('library')) return toast('Restart the review page to turn on the library.');
   if (LIB.up) return toast('Files are still copying. Add more when they finish.');
   files = files.filter(f => f && f.name); if (!files.length) return;
@@ -2302,7 +2314,124 @@ async function libAdd(files, shelf) {
   if (libOpen()) drawLibrary(); else if (added) toast(added > 1 ? `${added} files added to the library.` : 'Added to the library.');
 }
 $('#libbtn').onclick = openLibrary; $('#homelib').onclick = openLibrary; $('#projbtn').onclick = $('#homeproj').onclick = $('#wnewproj').onclick = newProject;
+$('#pickmove').onchange = ev => { const x = [...ev.target.files]; ev.target.value = ''; if (x.length) moveClip(x); };
 $('#picklib').onchange = ev => { const fs = [...ev.target.files], s = LIB.shelf; ev.target.value = ''; LIB.shelf = null; libAdd(fs, s); };
+
+/* ------------------------------------------------------------------ moves */
+// One trick that can be dropped into any video: a text effect, a transition or a layout. The wall shows each one moving,
+// so it is found by looking; the box above it takes a description. A new one starts from something seen elsewhere: a
+// recording dropped here, or a link and a time, and a line about what was good. What comes back sits beside the original.
+const MV = { open: null, find: '', hits: null, form: null, up: null, t: null, ft: null, change: false, confirm: false, busy: j => !!j && (j.state === 'reading' || j.state === 'running') };
+const MOVE_KINDS = [['text', 'Text'], ['transition', 'Transitions'], ['layout', 'Layouts']];
+const moveApi = (body, said) => api('/api/move', body).then(j => { LIB.data = j; if (said) toast(said); drawLibrary(); return j; }).catch(err => { toast(err.message); });
+const moveClipEl = (src, poster, cls) => h('video', { class: cls || '', data: { src }, poster: poster || null, muted: true, loop: true, playsinline: true, preload: 'none' });
+let moveEye = null;
+function movesShown() {      // only what is on screen plays
+  if (moveEye) moveEye.disconnect();
+  moveEye = new IntersectionObserver(es => es.forEach(x => { const v = x.target; if (x.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.muted = true; v.play().catch(() => {}); } else v.pause(); }), { root: $('#modal .lbody') });
+  $$('#modal video[data-src]').forEach(v => moveEye.observe(v));
+}
+const learnText = j => j.state === 'reading' ? 'Getting that moment' : `Making your version  ·  ${tc(j.elapsed || 0, 0)}`;
+function pollLearn() {
+  clearInterval(MV.t);
+  MV.t = setInterval(async () => {
+    let j; try { j = (await api('/api/move/learn')).learn; } catch (err) { return; }
+    const was = LIB.data && LIB.data.learn; if (LIB.data) LIB.data.learn = j;
+    if (MV.busy(j) || (j && j.state === 'handed')) { const el = $('#mlearn .bdt'); if (el && MV.busy(j)) el.textContent = learnText(j); if (!was || was.state !== j.state) if (libOpen() && LIB.tab === 'moves') drawLibrary(); return; }
+    clearInterval(MV.t); MV.t = null;
+    if (libOpen() && LIB.tab === 'moves') drawLibrary(); else if (j) toast(j.state === 'done' ? 'Your Move is ready to look at. Open the library, then Moves.' : j.state === 'failed' ? 'Your Move did not work out. Open the library, then Moves.' : 'Stopped.');
+  }, 2500);
+}
+async function moveClip(files) {
+  const f = files[0]; if (MV.up || !f) return;
+  if (files.length > 1) return toast('One recording at a time.');
+  const was = LIB.data.learn;      // a link that could not be read: the recording takes its place, with what was already typed
+  if (was && !was.theirs && !was.move && !MV.busy(was)) { MV.form = { url: was.url || '', at: was.at || '', note: was.note || '' }; if (!(await moveApi({ op: 'discard' }))) return; }
+  else if (was) return toast('Finish with the Move you are making first: save it or throw it away.');
+  MV.form = MV.form || { url: '', at: '', note: '' }; MV.open = null; MV.up = { pct: 0 }; drawLibrary();
+  try {
+    const j = await new Promise((res, rej) => {
+      const x = new XMLHttpRequest(); x.open('PUT', `/api/move/clip?name=${enc(f.name)}`); x.setRequestHeader('X-Review', '1'); x.setRequestHeader('Content-Type', 'application/octet-stream');
+      x.upload.onprogress = ev => { const el = $('#mclip'); if (el) el.textContent = `Copying ${Math.round(ev.loaded / (f.size || 1) * 100)}%`; };
+      x.onload = () => { let q = {}; try { q = JSON.parse(x.responseText); } catch (e) { /* keep the plain message */ } if (x.status === 200) res(q); else rej(new Error(q.error || 'The copy failed.')); };
+      x.onerror = () => rej(new Error('The copy was interrupted.')); x.send(f);
+    });
+    MV.form.clip = j.clip; MV.form.name = f.name;
+  } catch (err) { toast(err.message); }
+  MV.up = null; if (libOpen()) { drawLibrary(); const n = $('#mnote'); if (n) n.focus(); }
+}
+async function makeMove() {
+  const f = MV.form;
+  if (!f.clip && !f.url.trim()) return toast('Paste a link, or drop a recording of the part you liked.');
+  if (!f.note.trim()) { $('#mnote').focus(); return toast('Say what you liked about it.'); }
+  const j = await moveApi({ op: 'learn', clip: f.clip, url: f.url, at: f.at, note: f.note }); if (j) { MV.form = null; pollLearn(); drawLibrary(); }
+}
+function useMove(m) {
+  if (!S.T) return toast('Open the video you want it in first. Then come back here and press this again.');
+  const ask = m.kind === 'transition' ? 'on this cut' : 'here'; closeModal();
+  const n = $('#note'), had = n.value.trim(); n.value = `${had ? had + ' ' : ''}Use the Move "${m.name}" ${ask}` + (m.kind === 'transition' ? '.' : m.fields.some(x => x.kind === 'picture') ? '. The picture is ' : m.fields.length ? '. The words are ' : '.');
+  n.focus(); n.setSelectionRange(n.value.length, n.value.length); toast(m.fields.length ? 'Finish the note, then press Enter.' : 'Press Enter to save the note.');
+}
+function moveFind(q) {
+  MV.find = q; clearTimeout(MV.ft);
+  if (!q.trim()) { MV.hits = null; return moveWall(); }
+  MV.ft = setTimeout(async () => { try { const j = await api('/api/move', { op: 'find', q }); if (MV.find === q) { MV.hits = j.ids; moveWall(); } } catch (err) { toast(err.message); } }, 250);
+}
+const moveTile = m => h('button', { type: 'button', class: 'move', title: m.about, onclick: () => { MV.open = m.id; MV.confirm = false; drawLibrary(); } }, moveClipEl(m.video, m.poster), h('b', { text: m.name }), m.note ? h('span', { text: '“' + clip(m.note, 70) + '”' }) : h('span', { text: clip(m.about, 84) }));
+function moveWall() {
+  const el = $('#mwall'); if (!el) return; const ms = LIB.data.moves || []; el.innerHTML = '';
+  if (MV.hits) {
+    const got = MV.hits.map(id => ms.find(m => m.id === id)).filter(Boolean);
+    el.append(got.length ? h('div', { class: 'moves' }, got.map(moveTile)) : h('div', { class: 'lempty', text: 'Nothing fits that. Try the words you would use to a friend, such as "the big word behind me".' }));
+  } else for (const [k, t] of MOVE_KINDS) {
+    const got = ms.filter(m => m.kind === k); if (got.length) el.append(h('div', { class: 'mkind', text: t }), h('div', { class: 'moves' }, got.map(moveTile)));
+  }
+  movesShown();
+}
+function moveMaking(j) {
+  const m = j.move, pair = h('div', { class: 'mpair' }, j.theirs || j.still ? h('figure', {}, j.theirs ? moveClipEl(j.theirs) : h('img', { class: 'mstill', src: j.still, alt: 'Stills of what you saw' }), h('figcaption', { text: 'What you saw' })) : null, j.ours && m ? h('figure', {}, moveClipEl(j.ours), h('figcaption', { text: 'Your version' })) : null);
+  if (MV.busy(j)) return h('div', { id: 'mlearn', class: 'mlearn' }, h('div', { class: 'bdraft' }, h('span', { class: 'bdt run', text: learnText(j) }), lk('Stop', 'Stop making it', () => moveApi({ op: 'stop' }))),
+    h('div', { class: 'bdt', text: 'This takes a few minutes, up to about 15. You can close this box and keep working.' }), h('div', { class: 'mask', text: '“' + j.note + '”' }), pair);
+  if (j.state === 'handed') return h('div', { id: 'mlearn', class: 'mlearn' }, h('div', { class: 'bdt', text: 'Paste this line into a new Code chat in the Claude app. ' + (j.watch ? 'Claude opens the video in a browser, looks at that moment and makes your version. Nothing is downloaded. ' : '') + 'Your version shows up here when it is ready.' }),
+    h('div', { class: 'bline' }, h('input', { type: 'text', value: j.line, readonly: true, onfocus: ev => ev.target.select() }), h('button', { type: 'button', class: 'primary', text: 'Copy', onclick: () => navigator.clipboard.writeText(j.line).then(() => toast('Copied.')).catch(() => toast('Select the line and press Cmd+C.')) })),
+    h('div', { class: 'mask', text: '“' + j.note + '”' }), j.watch && !j.still ? h('div', { class: 'bdt', text: 'If the site will not show the video, drop a screen recording of that part here instead.' }) : null, pair, h('div', { class: 'mbtns' }, h('button', { type: 'button', text: 'Throw it away', onclick: () => moveApi({ op: 'discard' }, 'Thrown away.') })));
+  const change = () => { const v = $('#mchange').value.trim(); if (!v) return $('#mchange').focus(); moveApi({ op: 'change', text: v }).then(x => { if (x) { MV.change = false; pollLearn(); drawLibrary(); } }); };
+  return h('div', { id: 'mlearn', class: 'mlearn' }, m ? [h('div', { class: 'mname' }, h('b', { text: m.name }), h('span', { text: m.about }))] : null, j.state === 'done' ? null : h('div', { class: 'bdt bad', text: j.state === 'stopped' ? 'Stopped.' : j.error || 'It did not finish.' }),
+    pair, m && m.differs ? h('div', { class: 'bdt', text: 'What is different: ' + m.differs }) : null,
+    MV.change ? h('div', { class: 'bline' }, h('input', { id: 'mchange', type: 'text', placeholder: 'For example: slower, and the word lower on the screen', maxlength: '600', onkeydown: ev => { if (ev.key === 'Enter') change(); } }), h('button', { type: 'button', text: 'Make the change', onclick: change })) : null,
+    h('div', { class: 'mbtns' }, m ? h('button', { type: 'button', class: 'primary', text: 'Save to my Moves', onclick: () => moveApi({ op: 'keep' }, 'Saved.').then(x => { if (x) { MV.open = x.saved; drawLibrary(); } }) }) : h('button', { type: 'button', text: 'Try again', onclick: () => moveApi({ op: 'again' }).then(x => { if (x) pollLearn(); }) }),
+      m && !MV.change ? h('button', { type: 'button', text: 'Ask for a change', onclick: () => { MV.change = true; drawLibrary(); $('#mchange').focus(); } }) : null, h('button', { type: 'button', text: 'Throw it away', onclick: () => moveApi({ op: 'discard' }, 'Thrown away.') })));
+}
+function moveForm() {
+  const f = MV.form, inp = (k, ph, id, cls) => h('input', { id, class: cls || '', type: 'text', value: f[k] || '', placeholder: ph, maxlength: '600', spellcheck: 'false', autocomplete: 'off', oninput: ev => { f[k] = ev.target.value; }, onkeydown: ev => { if (ev.key === 'Enter') makeMove(); } });
+  const row = (label, ...kids) => h('div', { class: 'brow' }, h('span', { class: 'bl', text: label }), h('div', { class: 'bf' }, kids));
+  return h('div', { class: 'mlearn' },
+    f.clip || MV.up ? row('Recording', MV.up ? h('span', { id: 'mclip', class: 'bdt', text: 'Copying' }) : h('div', { class: 'bdraft' }, h('span', { text: clip(f.name || 'Your recording', 44) }), lk('Use something else', '', () => { f.clip = null; drawLibrary(); }))) : null,
+    row('Link', inp('url', f.clip ? 'Optional: where you saw it, to find it again' : 'Paste a link from YouTube or Instagram', 'murl'), f.clip || MV.up ? null : h('div', { class: 'bdt' }, 'Or drop a screen recording of it anywhere here (Shift-Command-5 makes one). ', lk('Choose a file', '', () => $('#pickmove').click()))),
+    row('When', inp('at', '0:10', 'mat', 'mat')), row('What you like', inp('note', 'For example: the big word is behind their head', 'mnote')),
+    row('', h('div', { class: 'bdt', text: `${Ed()} copies the idea in your colors and font, never their footage, words or music.` + ' For very fast effects, a screen recording works best.' }),
+      h('div', { class: 'mbtns' }, h('button', { type: 'button', class: 'primary', text: 'Make my version', onclick: makeMove }), h('button', { type: 'button', text: 'Cancel', onclick: () => { MV.form = null; drawLibrary(); } }))));
+}
+function moveOne(m) {
+  const save = body => moveApi({ op: 'edit', id: m.id, ...body }), from = m.from || {};
+  return [h('div', { class: 'mback' }, lk('All Moves', '', () => { MV.open = null; drawLibrary(); })),
+    h('div', { class: 'mpair' }, m.theirs || m.still ? h('figure', {}, m.theirs ? moveClipEl(m.theirs) : h('img', { class: 'mstill', src: m.still, alt: 'Stills of what you saw' }), h('figcaption', { text: 'What you saw' })) : null, h('figure', {}, moveClipEl(m.video, m.poster), h('figcaption', { text: m.own ? 'Your version' : 'Sample' }))),
+    m.own ? h('div', { class: 'brow' }, h('span', { class: 'bl', text: 'Name' }), h('div', { class: 'bf' }, h('input', { type: 'text', value: m.name, maxlength: '60', onchange: ev => save({ name: ev.target.value }) }))) : h('div', { class: 'mname' }, h('b', { text: m.name })),
+    h('div', { class: 'mname' }, h('span', { text: m.about })), m.differs ? h('div', { class: 'bdt', text: 'What is different: ' + m.differs }) : null,
+    m.own ? h('div', { class: 'brow' }, h('span', { class: 'bl', text: 'Your note' }), h('div', { class: 'bf' }, h('input', { type: 'text', value: m.note || '', maxlength: '600', placeholder: 'What you like about it, or when to use it', onchange: ev => save({ note: ev.target.value }) }),
+      from.url ? h('div', { class: 'bdt' }, h('a', { href: from.url, target: '_blank', rel: 'noopener noreferrer', text: 'Where you saw it' }), from.at ? ` at ${from.at}` : '') : null)) : null,
+    h('div', { class: 'mbtns' }, h('button', { type: 'button', class: 'primary', text: 'Use in this video', onclick: () => useMove(m) }), m.own ? (MV.confirm ? [h('button', { type: 'button', text: 'Move it to the Trash', onclick: () => { MV.open = null; moveApi({ op: 'remove', id: m.id }, 'It is in the Trash.'); } }), h('button', { type: 'button', text: 'Keep it', onclick: () => { MV.confirm = false; drawLibrary(); } })]
+      : h('button', { type: 'button', text: 'Remove', onclick: () => { MV.confirm = true; drawLibrary(); } })) : null)];
+}
+function libMovesBody(L) {
+  const m = MV.open && (L.moves || []).find(x => x.id === MV.open); setTimeout(moveWall, 0);
+  return [h('div', { class: 'mnote', text: `A Move is one trick you can drop into any video: a text effect, a transition or a layout. Find one here, or tell ${ed()} what it looks like in a note.` }),
+    h('div', { class: 'lbody bform' }, m ? moveOne(m) : [
+      L.learn ? moveMaking(L.learn) : MV.form ? moveForm() : h('div', { class: 'mtop' }, h('input', { id: 'mfind', type: 'text', value: MV.find, placeholder: 'Describe the one you want: the words behind my head', spellcheck: 'false', autocomplete: 'off', oninput: ev => moveFind(ev.target.value) }),
+        h('button', { type: 'button', text: 'Add one you saw', title: 'From a screen recording or a link', onclick: () => { MV.form = { url: '', at: '', note: '' }; MV.find = ''; MV.hits = null; drawLibrary(); $('#murl').focus(); } })),
+      h('div', { id: 'mwall' })]),
+    h('div', { class: 'macts' }, h('button', { class: 'primary', type: 'button', text: 'Done', onclick: closeModal }))];
+}
 
 /* ------------------------------------------------------------------ the guide */
 // How to use the page, inside the page: a first-run checklist that doubles as a test script, then one short section per
@@ -2386,6 +2515,14 @@ function guideSections() {
         : P('Put your brand guidelines, a color sheet, your fonts or your logo on the Brand and Logos shelves. Then press ', B('Fill it in from my files'), `. ${Ed()} reads them and fills in the sheet, usually in under a minute. Check it, fix what is wrong, then press `, B('Save'), '. Nothing is kept until you do.'),
       H('More than one brand'),
       P('Press ', B('Add another brand'), ' for a second business or channel. With one brand, every video follows it. With several, you choose per video: open the video, press ', B('More'), ', then ', B('Brand'), '.')]],
+    ...(cap('moves') ? [['moves', 'Moves', () => [
+      P('A Move is one trick you can drop into any video: a text effect, a transition or a layout. Your brand is who you are, a style is how a whole kind of video looks, and a Move is one moment. They are in the last tab of the library.'),
+      H('Finding one'),
+      UL(['Look at the wall. Every Move is playing, so you can spot it without knowing its name.'], ['Or describe it in the box: "the big word behind me".'], ['Open the video you want it in, pause where it should go, then press ', B('Use in this video'), ' on the Move. It writes the note for you to finish.'], [`You can skip all that and say it in a note: "do the one where the words land as I say them". If more than one fits, ${ed()} uses the closest and asks about the others.`]),
+      H('Adding one you saw'),
+      ...([UL(['Press ', B('Add one you saw'), '. Paste the link, or drop a screen recording of it.'], ['Say when it happens and what you like about it: "the big word is behind their head".'], [`${Ed()} studies those few seconds and makes your version, in your colors and font. ` + (S.canGo === false ? 'The page gives you one line to paste into the Claude app to start it.' : 'It takes a few minutes, up to about 15, and you can keep working.')], ['You see the two side by side. Save it, ask for a change, or throw it away.'], ['With a link, you may get one line to paste into the Claude app. Claude then opens the video in a browser and looks at that moment. Nothing is downloaded, and you see stills of theirs instead of a clip.'])]),
+      P('A screen recording always works: Shift-Command-5 on a Mac, or the screen recorder on your phone. A link needs a browser Claude can use: the one inside the Claude app, or Chrome with the Claude extension. Some sites ask you to sign in there first.'),
+      P(h('span', { class: 'gdim', text: 'A Move copies the idea, never the footage, words, logo or music. The clip or stills you saved it from stay on this Mac.' }))]]] : []),
     ['styles', 'Styles', () => [
       P('A style is how one kind of video is made. The brand sheet says what your brand is. A style says which parts of it a certain kind of video uses.'),
       P('For example: an ', B('Instagram reel'), ' style that is tall, uses your handwriting font for captions and has music, and a ', B('YouTube video'), ' style that is wide, never uses the handwriting font and has no music.'),
@@ -2577,6 +2714,7 @@ function nextStep(e) {
   const q = e.asks && cap('asks') ? `, ${e.asks} ${e.asks === 1 ? 'question' : 'questions'} for you` : '';
   if (working(e)) return { text: (st === 'new' ? 'Your editor is cutting it' : 'Your editor is making your changes') + since, tone: 'run' };
   if (queued(e) || inNoteLine(e.id)) return { text: 'Waiting its turn', tone: '' };
+  if (st === 'new' && e.handed && S.canGo === false) return { text: 'Handed to the Claude app. It starts when you paste the line there', tone: '', btn: 'Get the line again', act: () => openFromHome(e) };
   if (st === 'new') return { text: 'Ready to edit', tone: 'now', btn: 'Start the edit', act: () => openFromHome(e) };      // opens it on its Start box; nothing starts by itself
   if (st === 'fix') return { text: `You asked for ${e.open} ${e.open === 1 ? 'change' : 'changes'}`, tone: 'now', btn: 'Make the changes', act: () => openFromHome(e, true) };      // opens it with that button in reach
   if (st === 'done') return cap('pack') ? { text: 'You approved it', tone: 'ok', btn: 'Get it ready to post', act: () => { S.wantPack = e.id; openFromHome(e); } }

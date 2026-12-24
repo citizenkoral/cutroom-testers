@@ -1,0 +1,49 @@
+{
+ "id": "whip-pan",
+ "name": "Whip across",
+ "kind": "transition",
+ "about": "The camera seems to whip sideways out of one shot and into the next.",
+ "words": "whip pan swipe swish blur sideways fast camera",
+ "dur": 0.44,
+ "center": 0.2,
+ "fields": [],
+ "parts": [
+  {
+   "list": "treatments",
+   "item": {
+    "type": "camera",
+    "blur": 70,
+    "blur_dir": "x",
+    "keys": [
+     {
+      "t": 0,
+      "zoom": 1.15,
+      "x": 0
+     },
+     {
+      "t": 0.2,
+      "zoom": 2,
+      "x": -0.5
+     },
+     {
+      "t": 0.201,
+      "zoom": 2,
+      "x": 0.5
+     },
+     {
+      "t": 0.44,
+      "zoom": 1.05,
+      "x": 0
+     }
+    ]
+   }
+  },
+  {
+   "list": "sounds",
+   "start": 0,
+   "item": {
+    "name": "swoosh"
+   }
+  }
+ ]
+}

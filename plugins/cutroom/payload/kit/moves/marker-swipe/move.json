@@ -1,0 +1,26 @@
+{
+ "id": "marker-swipe",
+ "name": "Highlighter swipe",
+ "kind": "text",
+ "about": "A line of text gets swiped with a highlighter in your color.",
+ "words": "highlight marker underline pen yellow quote emphasize",
+ "dur": 2.8,
+ "fields": [
+  {
+   "key": "text",
+   "label": "The words",
+   "kind": "words",
+   "sample": "the part nobody tells you"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"b\" fit><p split=\"words\">{text}</p></div>",
+    "css": ".b{position:absolute;left:8%;right:8%;top:66%;height:20%;text-align:center;font-size:calc(var(--u)*9.5);font-weight:800;line-height:1.32;animation:in .25s both,out .2s calc(var(--dur) - .2s) forwards}.w{padding:0 .16em;background:linear-gradient(var(--accent),var(--accent)) 0 60%/0 86% no-repeat;color:#fff;text-shadow:0 .03em .16em rgba(0,0,0,.5);animation:sw .22s calc(.35s + var(--i)*.13s) ease-out forwards}@keyframes sw{to{background-size:100% 86%;color:var(--ink);text-shadow:none}}@keyframes in{from{opacity:0;transform:translateY(20%)}}@keyframes out{to{opacity:0}}"
+   }
+  }
+ ]
+}

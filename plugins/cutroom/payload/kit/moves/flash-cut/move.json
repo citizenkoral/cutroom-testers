@@ -1,0 +1,20 @@
+{
+ "id": "flash-cut",
+ "name": "Flash",
+ "kind": "transition",
+ "about": "A quick burst of light hides the cut.",
+ "words": "flash burn white light camera photo bright",
+ "dur": 0.4,
+ "center": 0.1,
+ "fields": [],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"f\"></div>",
+    "css": ".f{position:absolute;inset:0;background:radial-gradient(circle at 60% 35%,#fff,#fff4dc 60%,#ffe2b0);animation:f .4s ease-out both}@keyframes f{0%{opacity:0}25%,32%{opacity:1}100%{opacity:0}}"
+   }
+  }
+ ]
+}

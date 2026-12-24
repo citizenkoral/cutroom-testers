@@ -1,0 +1,27 @@
+{
+ "id": "color-bars",
+ "name": "Color bars wipe",
+ "kind": "transition",
+ "about": "Bars in your color sweep over the screen and uncover the next shot.",
+ "words": "wipe sweep stripes blocks brand color slide cover",
+ "dur": 0.9,
+ "center": 0.45,
+ "fields": [],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"b\"><i></i><i></i><i></i><i></i><i></i></div>",
+    "css": ".b{position:absolute;inset:0}.b i{position:absolute;left:-2%;width:104%;height:20.4%;background:var(--accent);animation:sw .74s cubic-bezier(.7,0,.3,1) both}.b i:nth-child(1){top:0}.b i:nth-child(2){top:20%;animation-delay:.04s;filter:brightness(.88)}.b i:nth-child(3){top:40%;animation-delay:.08s}.b i:nth-child(4){top:60%;animation-delay:.12s;filter:brightness(.88)}.b i:nth-child(5){top:80%;animation-delay:.16s}@keyframes sw{0%{transform:translateX(-101%)}42%,58%{transform:none}100%{transform:translateX(101%)}}"
+   }
+  },
+  {
+   "list": "sounds",
+   "start": 0,
+   "item": {
+    "name": "swoosh"
+   }
+  }
+ ]
+}

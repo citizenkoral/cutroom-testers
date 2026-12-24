@@ -1,0 +1,27 @@
+{
+ "id": "poster-frame",
+ "name": "Poster frame",
+ "kind": "layout",
+ "about": "A thick frame in your color closes around you, with a title across the bottom.",
+ "words": "border frame poster box title card thumbnail magazine",
+ "dur": 4.0,
+ "captions": false,
+ "fields": [
+  {
+   "key": "text",
+   "label": "The title",
+   "kind": "words",
+   "sample": "3 things I got wrong"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"f\"></div><div class=\"b\"><div class=\"t\" fit>{text}</div></div>",
+    "css": ".f{position:absolute;inset:0;border:calc(var(--u)*4) solid var(--accent);animation:f .5s cubic-bezier(.16,1,.3,1) both,fo .3s calc(var(--dur) - .3s) ease-in forwards}.b{position:absolute;left:0;right:0;bottom:0;height:20%;background:var(--accent);padding:0 6%;animation:u .5s .15s cubic-bezier(.16,1,.3,1) both,uo .3s calc(var(--dur) - .3s) ease-in forwards}.t{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ink);font-size:calc(var(--u)*11);line-height:1.04;font-weight:900;letter-spacing:-.02em}@keyframes f{from{transform:scale(1.2)}}@keyframes fo{to{transform:scale(1.2)}}@keyframes u{from{transform:translateY(100%)}}@keyframes uo{to{transform:translateY(100%)}}"
+   }
+  }
+ ]
+}

@@ -217,12 +217,20 @@ def remap_words(words, segments, t0=0.0):
         t += b - a
     return out, warn, t
 
+CUTS = []                                                         # where the finished video cuts, in edited seconds (set once the cut list is final)
 def find_word_time(spec, words_edited, label):
     """edited-timeline start for an overlay/effect: "at" seconds, or the first "on_word" match after "after" (+ "offset").
     Source-time forms for long-form plans that get re-paced: "at_src" / "after_src" are seconds in the RAW footage (the
     transcript's own times); they map onto the edited timeline through the nearest kept word, so a new pacing pass moves
     every callout with the footage instead of leaving it on a stale edited second."""
     if "at" in spec: return spec["at"]
+    if "cut" in spec or "cut_near" in spec:                       # on a cut of the finished video: the 1st, 2nd ..., or the one nearest a time
+        if not CUTS: print(f"WARN {label}: this video has no cuts"); return None
+        if "cut" in spec:
+            if not 1 <= int(spec["cut"]) <= len(CUTS): print(f"WARN {label}: there are {len(CUTS)} cuts, not {spec['cut']}"); return None
+            c = CUTS[int(spec["cut"]) - 1]
+        else: c = min(CUTS, key=lambda x: abs(x - float(spec["cut_near"])))
+        return max(0.0, c + spec.get("offset", 0.0))
     if "at_src" in spec:
         prev = [w for w in words_edited if w.get("src", 0) <= spec["at_src"]]
         if not prev: print(f"WARN {label}: at_src before the first kept word"); return None
@@ -301,6 +309,11 @@ def main():
         LOOK = _looks.resolve(P["look"], CFG)
         if LOOK: print(f"look: {LOOK['name']}" + (f" (made from {LOOK['from']})" if LOOK["from"] != LOOK["id"] else ""))
         else: print(f"WARN look '{P['look']}' is not one there is; the settings are used (scripts/looks.py lists them)")
+    if any(isinstance(o, dict) and o.get("type") == "move" for o in P.get("overlays") or []):      # a Move by name becomes the pieces that draw it (scripts/moves.py)
+        import moves as _moves
+        _one = None
+        if P.get("_preview_move"): _one = _moves.read(absp(P["_preview_move"]))
+        for _l in _moves.expand(P, CFG, {**CFG["brand"], **P.get("brand", {})}, LOOK, absp, _one): print(_l)
     if LOOK and not (P.get("captions") or {}).get("preset"):                       # the look's caption face and color, under anything the plan says
         _c = P.get("captions") or {"enabled": True}; _w = {"weight": 400 if "Marker Felt" in str(LOOK["captions"].get("font")) else 800, "stroke": 0, "letterSpacing": "normal"}
         P["captions"] = {**LOOK["captions"], **_c, "png": {**({} if "font" in _c else _w), **(_c.get("png") or {})}}
@@ -533,6 +546,11 @@ def main():
     words_src = wsrc if (P.get("silences") and P.get("words")) else (json.load(open(absp(P["words"]))) if P.get("words") else [])   # wsrc carries the tighten retimes
     head = float(P.get("head", 0) or 0); head_fr = frames(head); head = head_fr / fps      # hold the FIRST frame + silence for N s (an opening card plays there); every edited time below counts from the start of the hold
     we0, _, total0 = remap_words(words_src, segs, head)
+    _acc = head; CUTS.clear()
+    for _i, _s in enumerate(segs):
+        _p = segs[_i - 1] if _i else None                          # a punch-in with nothing taken out is a cut to whoever is watching
+        if _i and (abs(_s["in"] - _p["out"]) > 0.02 or any(_s.get(q) != _p.get(q) for q in ("zoom", "focus", "layout"))): CUTS.append(round(_acc, 4))
+        _acc += _s["out"] - _s["in"]
     stage_cfg = {"ratio": 0.5, "bg": "#0a0a0a", "zoom": 1.0, "headroom": 60, "eyeline_at": 0.38, "lock_zoom": True}; stage_cfg.update(P.get("stage", {}))
     PH = even(H * stage_cfg["ratio"]); STAGE_H = H - PH                      # speaker panel height, stage height
     SPK_TOP = stage_cfg.get("speaker", "bottom") == "top"                    # the owner, Nov 18 2026: "my video on the TOP half, the calculator on the bottom half"
@@ -541,7 +559,7 @@ def main():
     tail = float(P.get("tail", 0) or 0); tail_fr = frames(tail); tail = tail_fr / fps
     overlays = []; ov_caption_gaps = []   # overlays with "captions": false hide the captions while they are up (a split-stage text card)
     for k, ov in enumerate(P.get("overlays", [])):
-        ov = dict(ov); ov["place"] = ov.get("place", "stage" if ov["type"] in STAGE_TYPES else ("full" if ov["type"] in ("endcard", "titlecard", "sidepanel") else "free"))
+        ov = dict(ov); ov["place"] = ov.get("place", "stage" if ov["type"] in STAGE_TYPES else ("full" if ov["type"] in ("endcard", "titlecard", "sidepanel", "scene") else "free"))
         if ov["type"] == "sidepanel":   # half the frame for words, the speaker in the other half (wide videos)
             if W < H: print(f"WARN overlay {k} sidepanel: side panels are for wide (16:9) videos; use a card or the split stage on a tall one; skipped"); continue
             _sp = {q: v for q, v in (CFG.get("sidepanel") or {}).items() if not q.startswith("_")}
@@ -711,6 +729,10 @@ def main():
     def mark(d): open(os.path.join(d, "done"), "w").write("ok")
     RSIG = {n: (int(os.stat(os.path.join(SCRIPTS, n)).st_mtime) if os.path.exists(os.path.join(SCRIPTS, n)) else 0) for n in ("render_overlay.mjs", "render_text.mjs", "render_captions.mjs", "person_mask", "clean_mask.py")}
     src_sig = fsig(src); half = 0.5 / fps
+    # plan "person_video": a black and white film of where the person is, frame for frame with the source (a drawn or keyed speaker Apple's detector does not know)
+    psrc = absp(P["person_video"]) if P.get("person_video") else None
+    if psrc and not os.path.exists(psrc): sys.exit(f"person_video not found: {psrc}")
+    if psrc: src_sig = [src_sig, fsig(psrc)]
     # plan "audio": a full-length replacement audio track, sample-aligned with the source (a repaired word, a cleaned-up track); the picture still comes from "source"
     asrc = absp(P["audio"]) if P.get("audio") else None
     if asrc and not os.path.exists(asrc): sys.exit(f"audio not found: {asrc}")
@@ -773,7 +795,7 @@ def main():
         for j in sorted(set(js)):
             p = os.path.join(d, f"f{frames(s['in']) + j:06d}.png"); out_map[j] = p
             if nocache or not os.path.exists(p): todo.append((j, frames(s["in"]) + j, d))
-        if todo and not dry: compute_masks(pf, todo)
+        if todo and not dry: compute_masks(pf, todo, s)
         elif todo: print(f"masks: {len(todo)} frame(s) of a ramped piece to compute")
         return out_map
     def ensure_masks(frame_ids):
@@ -788,10 +810,15 @@ def main():
         n_todo = sum(len(v) for v in todo.values())
         print(f"masks: {len(out_map)} frame(s), {n_todo} to compute, {len(out_map) - n_todo} cached")
         if dry: return out_map
-        for pi, items in todo.items(): compute_masks(piece_files[pi][0], items)
+        for pi, items in todo.items(): compute_masks(piece_files[pi][0], items, piece_files[pi][2])
         return out_map
-    def compute_masks(pf, items):
+    def compute_masks(pf, items, s):
         """Apple Vision + clean_mask on frames of piece pf; items = [(frame in piece, source frame, cache dir)]"""
+        if psrc:                                                  # the cutout was handed over: frame it the way the picture was framed
+            tmp = os.path.join(cache_root, "tmp-mask"); fresh(tmp); last = max(j for j, _, _ in items); ss = max(0.0, s["in"] - 1.0); lead = s["in"] - ss
+            subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{ss:.6f}", "-i", psrc, "-vf", f"select='gte(t\\,{max(0.0, lead - half):.6f})',setpts=PTS-STARTPTS,{seg_vf(s)},format=gray", "-frames:v", str(last + 1), "-start_number", "0", os.path.join(tmp, "f%06d.png")], check=True)
+            for j, sf, d in items: os.makedirs(d, exist_ok=True); os.replace(os.path.join(tmp, f"f{j:06d}.png"), os.path.join(d, f"f{sf:06d}.png"))
+            shutil.rmtree(tmp, ignore_errors=True); return
         if vision_problem(): sys.exit("cannot compute person masks: " + vision_problem())
         if True:
             items.sort(); runs = []
@@ -883,11 +910,17 @@ def main():
     #   greenscreen  the background swapped for "bg" (colour / image / video), the speaker kept by the person mask
     #   dolly        the background pushes in to "zoom_to" (x the segment's zoom) over the window while the speaker stays put
     treatments = []
+    cameras = []
     for n, tr in enumerate(P.get("treatments", [])):
         t0 = find_word_time(tr, we0, f"treatment {n}")
         if t0 is None: continue
         t0 = grid(t0); D = min(tr.get("dur", 3.0), total - tail - t0); nfr = frames(D); typ = tr["type"]
         if nfr <= 0: print(f"WARN treatment {n} {typ}: no time left at {t0:.2f}s"); continue
+        if typ == "camera":                                       # the whole picture moves for a moment: a punch, a whip, a shake (scripts/moves.py uses it for transitions)
+            ks = sorted(({"t": float(q.get("t", 0)), "zoom": max(1.0, min(6.0, float(q.get("zoom", 1)))), "x": float(q.get("x", 0)), "y": float(q.get("y", 0))} for q in tr.get("keys", []) if isinstance(q, dict)), key=lambda q: q["t"])
+            if len(ks) < 2: print(f"WARN treatment {n} camera: needs at least two keys; skipped"); continue
+            for q in ks: room = (q["zoom"] - 1) / 2; q["x"] = max(-room, min(room, q["x"])); q["y"] = max(-room, min(room, q["y"]))      # never past the picture's own edge
+            cameras.append({"t0": t0, "nfr": nfr, "keys": ks, "blur": max(0, min(120, int(tr.get("blur", 0)))), "blur_dir": tr.get("blur_dir", "x")}); print(f"treatment {n} camera at {t0:.2f}s for {nfr / fps:.2f}s"); continue
         rec = {"type": typ, "t0": t0, "nfr": nfr, "D": nfr / fps, "edge": tr.get("edge", 14), "shadow": tr.get("shadow", True)}
         if typ in ("paper", "greenscreen"):
             bg = tr.get("bg", BRAND["color"]); kind, filep = "image", None
@@ -1025,6 +1058,26 @@ def main():
             cut_wins.append((t0, t0 + D))                      # the card covers the frame: nothing under it for the face check to protect
             print(f"overlay {k} titlecard ({ov['role']}, {spec['look']}) '{' '.join(spec['title']) if isinstance(spec['title'], list) else spec['title']}' at {t0:.2f}s for {D:.2f}s")
             if ov.get("sfx") and P.get("sfx", True): sfx_events.append((t0 + 0.35, ov["sfx"], ov.get("sfx_gain", sgain(ov["sfx"]))))
+            continue
+        if typ == "scene":        # the drawing inside a Move: html and css, no program in it (scripts/render_scene.mjs)
+            ws_ = highlight_words({"text": ov.get("say", ""), **({"on_word": ov["on_word"]} if ov.get("on_word") else {})}, t0, D, fps, we0, k) if ov.get("say") and re.search(r"--at\b", ov.get("css", "")) else []
+            spec = {"width": W, "height": H, "fps": fps, "frames": nfr, "html": ov.get("html", ""), "css": ov.get("css", ""), "vars": ov.get("vars") or {"accent": BRAND.get("color"), "font": BRAND.get("font")}, "words": ws_, "pictures": ov.get("pictures", {})}
+            odir = os.path.join(ov_cache, h("ov", [spec, hashlib.sha1(open(os.path.join(SCRIPTS, "render_scene.mjs"), "rb").read()).hexdigest()[:12], [fsig(x) for x in spec["pictures"].values()]])); fdir = os.path.join(odir, "frames")
+            if not dry and done(odir): ov_cached += 1
+            elif not dry:
+                fresh(odir); os.makedirs(fdir); json.dump(spec, open(os.path.join(odir, "spec.json"), "w")); node([os.path.join(SCRIPTS, "render_scene.mjs"), os.path.join(odir, "spec.json"), fdir])
+                if not os.path.exists(os.path.join(fdir, f"f{nfr:06d}.png")): sys.exit(f"scene: frame {nfr} was not drawn")
+                _fm = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "frame=pix_fmt", "-of", "csv=p=0", "-framerate", "1", "-i", os.path.join(fdir, "f%06d.png")], capture_output=True, text=True).stdout.split()
+                for i, x in enumerate(_fm, 1):                     # a frame that covers everything is written without transparency; one kind of picture for the whole run
+                    if x != "rgba":
+                        fp = os.path.join(fdir, f"f{i:06d}.png"); tmp = fp + ".rgba.png"
+                        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", fp, "-pix_fmt", "rgba", tmp], check=True); os.replace(tmp, fp)
+                mark(odir); ov_rendered += 1
+            idx = add_short(fdir, t0); short_clip(idx, f"ov{k}", t0, nfr)
+            if ov.get("behind"): behind.append(f"[ov{k}]"); behind_frames.update(range(frames(t0), frames(t0) + nfr))
+            else: front.append(f"[ov{k}]"); front_info[f"[ov{k}]"] = {"k": k, "typ": typ, "fdir": fdir, "t0": t0, "nfr": nfr, "place": "full", "ov": ov}
+            print(f"overlay {k} scene at {t0:.2f}s for {D:.2f}s{' behind the speaker' if ov.get('behind') else ''}")
+            if ov.get("sfx") and P.get("sfx", True): sfx_events.append((t0, ov["sfx"], ov.get("sfx_gain", sgain(ov["sfx"]))))
             continue
         if typ == "sidepanel":    # the words of a side panel (scripts/render_sidepanel.mjs); the paper and the speaker moving over are in the piece itself
             w = ov["_side"]; board = 1920 / W; t_in = w["min"] / fps
@@ -1295,6 +1348,18 @@ def main():
         print(f"behind the speaker: {len(behind)} layer(s) under one person mask" + (f", {len(papers)} paper cutout window(s)" if papers else ""))
     for n, lab in enumerate(front):   # face check moves: crop the overlay's visible box, scale, pad it back to full frame at its new place
         if lab in fc_moves: nl = f"[{lab[1:-1]}fc]"; f.append(fcm.pad_filter(lab, nl, fc_moves[lab]["V"], fc_moves[lab], W, H)); front[n] = nl
+    for n, c in enumerate(cameras):                               # under the words and pictures, over the speaker and everything behind them
+        a0, a1 = frames(c["t0"]), frames(c["t0"]) + c["nfr"] - 1; T = f"(t-{c['t0']:.6f})"
+        def curve(name, d):
+            """straight from key to key, with a soft landing on each -> an ffmpeg expression in t"""
+            ks = c["keys"]; ex = f"{ks[-1][name]:.5f}"
+            for p, q in reversed(list(zip(ks, ks[1:]))):
+                sp_ = max(1e-3, q["t"] - p["t"]); u_ = f"clip(({T}-{p['t']:.4f})/{sp_:.4f},0,1)"; ex = f"if(lt({T},{q['t']:.4f}),{p[name]:.5f}+({q[name] - p[name]:.5f})*{u_}*{u_}*(3-2*{u_}),{ex})"
+            return ex.replace(",", "\\,")
+        z = curve("zoom", 1); f.append(f"[{cur}]split[cmA{n}][cmB{n}]")
+        bl = f",avgblur=sizeX={c['blur'] if c['blur_dir'] == 'x' else 1}:sizeY={c['blur'] if c['blur_dir'] == 'y' else 1}" if c["blur"] else ""
+        f.append(f"[cmB{n}]trim=start_frame={a0}:end_frame={a1 + 2}{bl},scale=w='2*trunc({W}*({z})/2)':h='2*trunc({H}*({z})/2)':eval=frame,setsar=1[cmC{n}]")
+        f.append(f"[cmA{n}][cmC{n}]overlay=x='(W-w)/2+W*({curve('x', 0)})':y='(H-h)/2+H*({curve('y', 0)})':eval=frame:eof_action=pass:enable='between(n,{a0},{a1})'[cm{n}]"); cur = f"cm{n}"
     for n, lab in enumerate(front):
         if lab in glass_map:   # frosted glass: blur the video under the panel (full-length panel-alpha track, transparent elsewhere), then the panel
             k, t0, D, nfr, mdir = glass_map[lab]; gdir = os.path.join(outdir, "fx", f"{stem}-glass{k}")

@@ -1,0 +1,26 @@
+{
+ "id": "typed-out",
+ "name": "Typed out",
+ "kind": "text",
+ "about": "The words are typed letter by letter on a dark strip, with a blinking cursor.",
+ "words": "typewriter typing keyboard terminal code cursor computer search",
+ "dur": 3.0,
+ "fields": [
+  {
+   "key": "text",
+   "label": "The words",
+   "kind": "words",
+   "sample": "how do I get clients?"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "html": "<div class=\"b\"><div class=\"s\"><p split=\"letters\">{text}<i></i></p></div></div>",
+    "css": ".b{position:absolute;left:6%;right:6%;top:66%;display:flex;justify-content:center;animation:in .2s both,out .2s calc(var(--dur) - .2s) forwards}.s{background:rgba(16,18,22,.92);border-left:calc(var(--u)*1.2) solid var(--accent);padding:calc(var(--u)*3.4) calc(var(--u)*4.4);font:600 calc(var(--u)*6)/1.35 Menlo,monospace;color:#fff}.l{animation:k .01s calc(.25s + var(--i)*.055s) both}@keyframes k{from{opacity:0}}i{display:inline-block;width:.55em;height:1.05em;margin-left:.12em;vertical-align:-.18em;margin-right:-.7em;background:var(--accent);animation:bl .8s steps(1) infinite}@keyframes bl{50%{opacity:0}}@keyframes in{from{opacity:0;transform:translateY(30%)}}@keyframes out{to{opacity:0}}"
+   }
+  }
+ ]
+}
