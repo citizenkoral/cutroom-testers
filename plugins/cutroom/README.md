@@ -20,6 +20,15 @@ transcript, your notes and still pictures from the video through your own Claude
 | "Update the editor" | Looks for a newer version, installs it, and brings this Mac in line. One step. |
 | "Remove the editor" | Takes the editor's tools and settings off this Mac. Your videos stay. |
 
+## Keep it in your Dock
+
+Say "open the editor" once, then save the page as an app. It opens with one click, even when Claude is closed.
+
+- **Google Chrome:** the three dots at the top right, then Cast, save, and share, then Install Cutting Room. (Some versions say Install page as app.) Then hold Control and click the new icon in your Dock, and choose Options, Keep in Dock.
+- **Safari** (macOS Sonoma or newer): in the menu bar, File, then Add to Dock.
+
+The page has the same steps, in its Guide under "Keep it in your Dock".
+
 ## Where things live
 
 - Your videos and edits: `Movies > Edits` in your home folder.

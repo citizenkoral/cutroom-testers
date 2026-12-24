@@ -1,7 +1,7 @@
 {
- "version": "0.4.4",
+ "version": "0.4.5",
  "built": "2026-12-24",
- "payload_sha": "c5a602cf04066ce71f191e2970ad6fb8a76eef7643066456fde60e007c77877e",
+ "payload_sha": "715c5edb6de6b7e751b80e21a9de43980310f2184f6a8da2d72f8baa357d0733",
  "steps": [
   {
    "id": "python",
@@ -745,7 +745,7 @@
    "mode": 420
   },
   "product.json": {
-   "sha256": "87fef2cc419a8afc05b5500efefe34693ae8369a716c767f9d348dc557bb4250",
+   "sha256": "71321132fd822616082f3ff30a8e3c6789bc01568853d40b6072c0b5834c1b03",
    "mode": 420
   },
   "kit/settings.default.json": {
@@ -1013,7 +1013,7 @@
    "mode": 420
   },
   "kit/review/server.py": {
-   "sha256": "f48075f92401633d47240aa9e19336c34850fcbf36dcd61caf3165b16b64d2d2",
+   "sha256": "3ac69b51c37e2f30c8bb4fbed3e3ba8f7196b35a4a49313cdff4d2cf646b5cd6",
    "mode": 420
   },
   "kit/review/style_check.py": {
@@ -1029,15 +1029,35 @@
    "mode": 420
   },
   "kit/review/web/app.css": {
-   "sha256": "0452161e3bc8e35d89464ffa5c77c9f18df8e8fc00fcfeddc30c890ac8a64bf4",
+   "sha256": "92d534ffe2a521a967ba4296c8f47274246d0bfc8c8c201c63f85c46dc6a2447",
    "mode": 420
   },
   "kit/review/web/app.js": {
-   "sha256": "b3c6e8bf1c2faf3a6d7bbf466fd34fcb7fff2e3c0577dda687845dde006b8591",
+   "sha256": "52d4a6afe7c7a9389c89be04ef7cb876710beb1a30eeb0ad3556e9514021a48a",
+   "mode": 420
+  },
+  "kit/review/web/favicon.png": {
+   "sha256": "3569f05ec4531787e533b154e77c7da54138b7689c44a3d13d40e18ff59e203e",
+   "mode": 420
+  },
+  "kit/review/web/icon-180.png": {
+   "sha256": "93a1a17b70393735073335dd7066172f0c983df33680c3d7e8fbf75fa292142f",
+   "mode": 420
+  },
+  "kit/review/web/icon-192.png": {
+   "sha256": "8ee3ab16286e2e3485548c660cc3e3f7d352d9ac225f22135582e1f5cbe3127d",
+   "mode": 420
+  },
+  "kit/review/web/icon-512.png": {
+   "sha256": "12fe367874b3025e07b6457a15a31b66354bcfef41778426a663b964fa3e6762",
+   "mode": 420
+  },
+  "kit/review/web/icon-mask-512.png": {
+   "sha256": "854b5ad9f971a4414ac7898ab1231148bdd466ea6b34c1251998b56c971d762a",
    "mode": 420
   },
   "kit/review/web/index.html": {
-   "sha256": "b499c4ceb2b07436e11f0184ebd83ce779c28ea5bf2cf57fe88284bff44f7b45",
+   "sha256": "7a14f080f82f6c26c77582386b653deb09da2bb2cea2f0dea3e6399cb09f9e0f",
    "mode": 420
   },
   "kit/scripts/archive.py": {
@@ -1309,7 +1329,7 @@
    "mode": 420
   },
   "tool/launcher.sh": {
-   "sha256": "8f4d836041e6e8456265ca94374f6d132e329610fa976ecddc38236ca00fcd4c",
+   "sha256": "2aff3577fdb9d8daaf8853c1665cbee4494bed69ee52fed53ff2dfdc71a6173f",
    "mode": 493
   },
   "tool/refresh.py": {
@@ -1317,7 +1337,7 @@
    "mode": 420
   },
   "tool/remove.sh": {
-   "sha256": "f5c7f9a87185e4819fb0adf437475d14bd6b307f6ab29bcb2fde0202889c5f6a",
+   "sha256": "7cb0a99774b70e18f017e5c1f9cc867225df2b8f24772f0ea1cd6a8adffbab9a",
    "mode": 493
   },
   "tool/setup.sh": {
@@ -1325,7 +1345,7 @@
    "mode": 493
   },
   "tool/tool.py": {
-   "sha256": "214175d24dc364a54677cd4f545febf33c27ab94b320e3fe6bd6734721240499",
+   "sha256": "2599ff1c797850380d4d7044ea95b7f56f603370e3cf09d42a84a67df0df4b86",
    "mode": 420
   }
  }

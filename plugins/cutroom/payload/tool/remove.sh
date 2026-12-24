@@ -65,4 +65,5 @@ rm -rf "$HOME_DIR"
 if [ -e "$HOME_DIR" ]; then echo "Most of $TITLE was removed, but $HOME_DIR could not be deleted completely. You can drag it to the Trash."; exit 1; fi
 echo "$TITLE was removed from this Mac (${size:-its folder} freed)."
 echo "Your videos, edits, Library and graphics in $edits were not touched."
+echo "If you kept the editor in your Dock, take that icon out: hold Control and click it, then Options, Remove from Dock. The saved app itself is in the Applications folder in your home folder, and can go in the Trash."
 echo "Last step, if you want it gone from Claude too: remove the plugin in Claude's Plugins screen."

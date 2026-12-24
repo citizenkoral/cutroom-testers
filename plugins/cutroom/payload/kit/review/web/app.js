@@ -2567,6 +2567,7 @@ function guideSections() {
       P('Approve a version, then press ', B(bPack), '. The page makes one folder for that video.'),
       UL(['The final video.'], ['Its captions, as files most platforms accept.'], ['A thumbnail. To choose another frame, move the video to it and press ', B('Use the frame on screen'), '.'], ['What you said, as plain text.'], [`The post text: a title, a description and a caption, once you ask ${ed()} to write it.`]),
       P(B('Show the folder'), ' opens it in Finder. The page does not post anything for you: you upload from that folder.')]],
+    ['dock', 'Keep it in your Dock', () => dockSteps(P, B, H)],
     ['know', 'Good to know', () => [
       H(`While ${ed()} works`),
       UL(['You can close the page or use the computer for other things. Keep the computer awake and plugged in.'], ['One video is worked on at a time. Others wait in line and start by themselves.'], [B('Stop'), ' ends the run. Your recording and every earlier version stay as they were.']),
@@ -2881,8 +2882,57 @@ function renderSimpleBar() {
   if (qu && qu.stem === S.stem) box.append(h('div', { class: 'ga' }, 'Your last change was made straight away from your note. Not what you wanted?  ', lk('Undo', 'Takes that change back and opens your note again', quickUndo)));
 }
 
+/* ------------------------------------------------------------------ kept in the Dock like any other app
+   Chrome, Edge and Safari can save this page as an app with its own window and icon. A small tip offers it until it is saved or
+   closed. Chrome and Edge hand the page a real install button after a while (beforeinstallprompt); before that, and in every
+   other browser, the tip opens the steps. Once saved, the app's own window shows the last step one time: macOS drops an app's
+   icon from the Dock when it quits unless Keep in Dock is on. review.dock: '' (offer), 'app' (saved, last step not seen), 'no'. */
+let dockAsk = null;
+const dockIs = () => { try { return localStorage.getItem('review.dock') || ''; } catch (err) { return ''; } };
+const dockSet = v => { try { localStorage.setItem('review.dock', v); } catch (err) { /* a private window: asked again next time */ } renderDock(); };
+const ownWindow = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const browserIs = () => { const u = navigator.userAgent; return /Edg\//.test(u) ? 'edge' : /Firefox\//.test(u) ? 'firefox' : /Chrome\//.test(u) ? 'chrome' : /Safari\//.test(u) ? 'safari' : 'other'; };
+const dockName = () => (PAGE === 'Review' ? 'the page' : PAGE);
+function renderDock() {
+  const own = ownWindow(), v = dockIs(), show = v !== 'no' && (own || v !== 'app');
+  for (const box of $$('.docktip')) {
+    box.innerHTML = ''; box.hidden = !show; if (!show) continue;
+    const small = (t, f, c) => h('button', { type: 'button', class: c || '', text: t, onclick: f });
+    box.append(h('img', { src: '/icon-192.png', alt: '' }),
+      own ? h('div', { class: 'dt' }, h('b', { text: 'One last step. ' }), `Hold Control and click the ${dockName() === 'the page' ? 'new' : dockName()} icon in your Dock, then choose Options, Keep in Dock.`)
+        : h('div', { class: 'dt' }, h('b', { text: 'Keep this in your Dock. ' }), 'Open it with one click, even when Claude is closed.'),
+      h('div', { class: 'dl' }, own ? small('Done', () => dockSet('no')) : [small(dockAsk ? 'Install' : 'Show me how', dockGo), small('Not now', () => { dockSet('no'); toast('You can find this later in the Guide, under Keep it in your Dock.'); }, 'quiet')]));
+  }
+}
+async function dockGo() {
+  if (!dockAsk) return openGuide('dock');
+  const ask = dockAsk; dockAsk = null;      // the browser lets each offer be used once
+  try { ask.prompt(); await ask.userChoice; } catch (err) { openGuide('dock'); }
+  renderDock();
+}
+function dockSteps(P, B, H) {
+  const OL = (...items) => h('ol', null, items.map(i => h('li', null, i))), at = browserIs(), n = dockName(), inst = PAGE === 'Review' ? 'Install' : 'Install ' + PAGE;
+  const keep = () => ['Hold Control and click its icon in the Dock, then choose ', B('Options'), ', ', B('Keep in Dock'), '.'];
+  const chrome = [H('In Google Chrome'), dockAsk ? P(h('button', { type: 'button', class: 'primary', text: inst, onclick: () => { closeModal(); dockGo(); } })) : null,
+    OL(['Click the three dots at the top right of Chrome.'], ['Choose ', B('Cast, save, and share'), '. Some versions call it Save and share.'],
+      ['Choose ', B(inst), ' (some versions say ', B('Install page as app'), '), then press ', B('Install'), '.'], keep())];
+  const edge = [H('In Microsoft Edge'), OL(['Click the three dots at the top right of Edge.'], ['Choose ', B('More tools'), ', then ', B('Apps'), ', then the line that starts with ', B('Install'), '.'], keep())];
+  const safari = [H('In Safari'), OL(['In the menu bar at the top of the screen, choose ', B('File'), ', then ', B('Add to Dock'), '. This needs macOS Sonoma or newer.'], ['Press ', B('Add'), '. The icon stays in your Dock.'])];
+  const order = at === 'safari' ? [safari, chrome] : at === 'edge' ? [edge, chrome, safari] : [chrome, safari];
+  return [P(`Save ${n} as an app and it gets its own icon and its own window. It opens with one click, even when Claude is closed, and it is still there after you restart your Mac.`),
+    ownWindow() ? P(h('span', { class: 'gdim', text: 'You are in the saved app now. Only the last step is left, if you have not done it: Keep in Dock.' }))
+      : at === 'firefox' || at === 'other' ? P('This browser may not be able to save a page as an app. Copy the address of this page into Chrome or Safari and do it there, or press Cmd+D here to bookmark it.') : null, order,
+    H('Good to know'), P('It works on this Mac only, because your videos and your editor are here.'),
+    P('If the icon ever opens a page that cannot be reached, open the editor from Claude once ("open the editor"). If it still cannot be reached, the address has changed: take the old icon out of your Dock and save the page again.')];
+}
+addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); dockAsk = ev; renderDock(); });
+addEventListener('appinstalled', () => { dockAsk = null; dockSet('app'); });
+matchMedia('(display-mode: standalone)').addEventListener('change', renderDock);      // Chrome moves this very tab into the new window
+addEventListener('storage', ev => { if (ev.key === 'review.dock') renderDock(); });
+
 /* nothing in the list yet: say what to do first */
 function renderWelcome() {
+  renderDock();
   const none = !S.edits.length && !S.scanning;
   document.body.classList.toggle('firstrun', none);      // not 'empty': that class already styles the empty-list messages
   $('#welcome').hidden = !none; $('#wpick').hidden = !cap('new'); syncScreen();

@@ -2,6 +2,10 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.4.5 (December 24, 2026)
+
+- **Keep Cutting Room in your Dock.** The page now has its own name and icon, so you can save it like any other app and open it with one click, even when Claude is closed. A small tip on the page shows you how in the browser you use. The steps are also in the Guide, under "Keep it in your Dock".
+
 ## 0.4.4 (December 24, 2026)
 
 - **A new Move: Typed post.** Your line is typed into a social post as you say it, with your name, handle and photo on it. Then an arrow clicks Post and the card pops away. Say "put my best line in a typed post", or find it in the Moves tab.

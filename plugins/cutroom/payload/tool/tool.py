@@ -970,6 +970,7 @@ def open_page(browser=True):
         if p or not port_free(port):                      # something else has that port: take the next free one
             port = next((q for q in range(port + 1, port + 20) if port_free(q)), None)
             if not port: raise Stop("The page could not find a free port to run on. Restart the Mac and try again.")
+            say("The page has a new address, because another program is using the old one. If you kept the editor in your Dock, take that icon out and save the page again: Guide, Keep it in your Dock.")
         write_text(PORTFILE, f"{port}\n")
         how = start_page()
         for _ in range(80):
@@ -1000,6 +1001,7 @@ def open_page(browser=True):
     say(f"The editor is open: {url}" if browser else f"The editor's page is running: {url}")
     if how == "own": say("It will keep running until the Mac restarts. After a restart, open the editor again from Claude.")
     else: say("It keeps running when Claude is closed." + (f' To come back later, open "Open the editor" in {tilde(os.path.dirname(link))}.' if link else f" To come back later, open {url} in your browser."))
+    say('To keep it in your Dock like any other app: open the page\'s Guide and choose "Keep it in your Dock".')
     return url
 
 

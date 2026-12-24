@@ -5,6 +5,10 @@
 <title>Review</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/app.css">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#15171a">
 </head>
 <body>
 <div id="app">
@@ -21,6 +25,7 @@
     <input id="filter" type="text" placeholder="Filter" spellcheck="false" autocomplete="off">
     <div id="groupby" class="seg" hidden><button data-g="status" title="Group the list by where each edit stands: to review, needs fixing, approved">By status</button><button data-g="kind" title="Group the list by what it is: edits, lessons, other videos. Newest first">By type</button></div>
     <div id="edits"></div>
+    <div class="docktip" hidden></div>
     <div id="roots"></div>
   </aside>
 
@@ -42,6 +47,7 @@
   <section id="home" hidden>
     <div class="hv-wrap">
       <div class="hv-head"><div class="h1">Your videos</div><input id="homefilter" type="text" placeholder="Find a video" spellcheck="false" autocomplete="off" hidden><button id="homelib" type="button" hidden title="Music, b-roll, photos, logos and brand files you use on more than one video">Library</button><button id="homeproj" type="button" hidden title="One place for a whole course or series: recordings, b-roll, music, photos and scripts">New project</button><button id="homenew" class="primary" type="button" title="Start a new video from a recording. You can also drag the file onto this page.">New video</button></div>
+      <div class="docktip" hidden></div>
       <div id="homelist"></div>
       <div id="homeroots"></div>
     </div>
@@ -64,6 +70,7 @@
           <li><b>Your editor makes a first cut.</b> A few minutes for a short clip, up to an hour for a long one. You can leave this page while it works.</li>
           <li><b>Watch it and say what to change.</b> Type your notes in plain words. Each round makes a new version, and the earlier ones are kept.</li>
         </ol>
+        <div class="docktip" hidden></div>
       </div>
     </div>
     <div id="transport">

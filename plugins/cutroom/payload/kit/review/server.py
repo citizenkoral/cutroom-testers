@@ -22,7 +22,7 @@ else the first ROOT; the shipped config uses ~/Movies/Edits). That folder, and a
 the list as footage waiting for its first edit; Start runs Claude on it the same way Go runs it on notes.
 
 Python 3.9+ standard library only. ffprobe reads the duration, ffmpeg draws the waveform."""
-import base64, contextlib, fnmatch, glob, hashlib, json, mimetypes, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse
+import base64, contextlib, fnmatch, glob, hashlib, json, mimetypes, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse, html
 try: import fcntl
 except ImportError: fcntl = None                 # not a Unix: review files are then guarded inside this process only
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -3270,6 +3270,14 @@ def page_title():
     """config review.title: the name the page shows for itself in place of Review (a product that ships this page under its own name)"""
     return re.sub(r"\s+", " ", str(RCFG.get("title") or "")).strip()[:40]
 
+ICONS = ("favicon.png", "icon-180.png", "icon-192.png", "icon-512.png", "icon-mask-512.png")
+def web_app():
+    """what Chrome, Edge and Safari read when the page is saved as an app and kept in the Dock: its name, its icon, a window of its own"""
+    name = page_title() or "Review"
+    return {"id": "/", "name": name, "short_name": name, "start_url": "/", "scope": "/", "display": "standalone", "background_color": "#0e0f11", "theme_color": "#15171a",
+            "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                      {"src": "/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+
 # ---------------------------------------------------------------- watching a run (the page decides when it is over)
 # A run is a program that prints one line of JSON per event. The page reads those lines as they arrive and keeps three
 # facts: has the run ended its turn, which background commands has it started that have not reported back, and when did
@@ -3877,6 +3885,14 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             self.close_connection = True                              # the page went away mid-answer (a reload): there is nobody to tell
 
+    def _page(self):
+        """the page itself, with its own name already in the title: a browser that saves it as an app reads the name from there"""
+        try:
+            with open(os.path.join(WEB, "index.html"), encoding="utf-8") as f: t = f.read()
+        except OSError: return self._json({"error": "file not found"}, 404)
+        if page_title(): t = t.replace("<title>Review</title>", f"<title>{html.escape(page_title())}</title>", 1)
+        self._send(200, t, "text/html; charset=utf-8", {k: v for k, v in PAGE_HEADERS.items() if k != "X-Content-Type-Options"})      # _send adds that one itself
+
     def _json(self, obj, code=200): self._send(code, json.dumps(obj))
 
     def _local(self):
@@ -3919,11 +3935,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._local(): return self._json({"error": "local only"}, 403)
         u = urllib.parse.urlparse(self.path); q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
         try:
-            if u.path in ("/", "/index.html"): return self._file(os.path.join(WEB, "index.html"), page=True)
-            if u.path == "/favicon.ico": return self._send(204, b"", "image/x-icon")     # there is none: say so quietly instead of a 404 in the console
+            if u.path in ("/", "/index.html"): return self._page()
+            if u.path == "/favicon.ico": return self._file(os.path.join(WEB, "favicon.png"), page=True)
             # everything below is for the page itself: another site's page may link to this one, but may not load its files or call its API
             if cross_site(self.headers): return self._json({"error": "local only"}, 403)
-            if u.path in ("/app.js", "/app.css"): return self._file(os.path.join(WEB, u.path[1:]), page=True)
+            if u.path in ("/app.js", "/app.css") or u.path[1:] in ICONS: return self._file(os.path.join(WEB, u.path[1:]), page=True)
+            if u.path == "/app.webmanifest": return self._send(200, json.dumps(web_app()), "application/manifest+json")
             if u.path.startswith("/media/"):
                 tok = u.path.split("/")[2]
                 if tok not in STATE["media"]: scan()                    # the server was restarted under an open page

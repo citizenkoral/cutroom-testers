@@ -18,7 +18,7 @@ The person may be nervous about anything technical. Keep every message short and
    /bin/sh "${CLAUDE_PLUGIN_ROOT}/payload/tool/launcher.sh" setup
    ```
 3. Read how it ended:
-   - **It ends with "All set."** Tell the person it is ready and that they can say "open the editor".
+   - **It ends with "All set."** Tell the person it is ready and that they can say "open the editor". Add that once it is open, the page itself shows how to keep it in their Dock like any other app.
    - **Exit code 75, "still working in the background".** That is normal on a slower connection. Tell the person it is still downloading, then run the same command again. Repeat until it finishes. Nothing is lost between runs.
    - **A line starting "Setup stopped:".** Give the person that sentence as it is, and the one after it. Do not try to fix it yourself.
 4. If the free AI Edit Kit is also on (you can see a skill named `edit-my-reel`), say so once, at the end: it is a separate, older editor, and with both on, Claude can pick the wrong one. Suggest they switch it off in Claude's Plugins screen, where they can switch it back on any time. Do not switch it off or remove it yourself.

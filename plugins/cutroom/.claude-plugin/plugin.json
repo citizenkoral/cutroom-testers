@@ -1,6 +1,6 @@
 {
   "name": "cutroom",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Edit talking-head videos on your own Mac: drop a video, watch the cut, say what to change.",
   "network": {
     "hosts": [
