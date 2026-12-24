@@ -1,7 +1,7 @@
 {
- "version": "0.4.2",
+ "version": "0.4.3",
  "built": "2026-12-24",
- "payload_sha": "91be61bc3d3076bd2793b03608d8544acbad8682054133e8ac289e5a69eb6335",
+ "payload_sha": "fe65ac1dc0bfad71efc3fb87b05ee94370e742f65c3a02a637a4b8f6fdbf5842",
  "steps": [
   {
    "id": "python",
@@ -745,7 +745,7 @@
    "mode": 420
   },
   "product.json": {
-   "sha256": "dcffbf3c045f84d4f732b1e2e0bf25c16c15793ac7b2dc946859a26ae119d87a",
+   "sha256": "53dce45e2f0a9733af5b89a7d59ddefdd955ba7b955a87e1f97ea46a642d6980",
    "mode": 420
   },
   "kit/settings.default.json": {
@@ -1001,7 +1001,7 @@
    "mode": 420
   },
   "kit/review/server.py": {
-   "sha256": "434e095239b5677312d518def5b47d0a3c79ac5a5232b832a45f9e9eaa1366da",
+   "sha256": "f48075f92401633d47240aa9e19336c34850fcbf36dcd61caf3165b16b64d2d2",
    "mode": 420
   },
   "kit/review/style_check.py": {
@@ -1021,7 +1021,7 @@
    "mode": 420
   },
   "kit/review/web/app.js": {
-   "sha256": "d73dc767284fec2707b205dec8e4a2dedfdca97232c9126b2c0dd0c8010553e9",
+   "sha256": "b3c6e8bf1c2faf3a6d7bbf466fd34fcb7fff2e3c0577dda687845dde006b8591",
    "mode": 420
   },
   "kit/review/web/index.html": {
@@ -1297,7 +1297,7 @@
    "mode": 420
   },
   "tool/launcher.sh": {
-   "sha256": "4004ee8898692e7dab08a9eca0d07b0b848a24b89adf14c6d2567c38d427b6a7",
+   "sha256": "113ac0c4ab994a21b59e26327e8889bd016ebb056e66abf2817a528752678dfa",
    "mode": 493
   },
   "tool/refresh.py": {
@@ -1313,7 +1313,7 @@
    "mode": 493
   },
   "tool/tool.py": {
-   "sha256": "57a059f874c6c8f7e58f50b337de7b9fad306fe0753f56e3119cc048694abfdf",
+   "sha256": "214175d24dc364a54677cd4f545febf33c27ab94b320e3fe6bd6734721240499",
    "mode": 420
   }
  }

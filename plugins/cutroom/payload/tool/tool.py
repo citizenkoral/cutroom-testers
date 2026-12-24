@@ -10,7 +10,7 @@ Everything a person can read is one plain sentence; details and tracebacks go to
   tool.py stop                stop the page
   tool.py status              where things stand, in a few lines
 """
-import base64, errno, hashlib, json, os, plistlib, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
+import base64, errno, hashlib, json, os, plistlib, re, shutil, socket, subprocess, sys, tempfile, threading, time, traceback
 import urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
@@ -679,8 +679,21 @@ def setup_worker():
 # ================================================================================================ check my setup
 
 def claude_cli():
+    """Claude's own program: the installed command, else the copy the Claude app keeps (the page looks in the same places)"""
     extra = [os.path.expanduser("~/.local/bin"), "/opt/homebrew/bin", "/usr/local/bin"]
-    return shutil.which("claude", path=os.pathsep.join([os.environ.get("PATH", "")] + extra))
+    got = shutil.which("claude", path=os.pathsep.join([os.environ.get("PATH", "")] + extra))
+    if got: return got
+    base = os.path.expanduser("~/Library/Application Support/Claude/claude-code"); found = []
+    for d, ds, fs in os.walk(base):
+        if d[len(base):].count(os.sep) >= 5: ds[:] = []
+        if d.endswith("claude.app/Contents/MacOS") and os.access(os.path.join(d, "claude"), os.X_OK): found.append(os.path.join(d, "claude"))
+    return max(found, key=lambda p: [int(x) for x in re.findall(r"\d+", os.path.relpath(p, base).split(os.sep)[0])], default=None)
+
+
+def claude_signed_in(c):
+    code, out = run([c, "auth", "status"], timeout=30)
+    try: return json.loads(out[out.index("{"):out.rindex("}") + 1]).get("loggedIn") is not False
+    except ValueError: return True
 
 
 def kit_dir(): return os.path.join(CURRENT, "kit")
@@ -816,12 +829,14 @@ def check(quiet=False, full=False):
     else: ok(f"This Mac's own tools ({', '.join(own)}) stay in charge of your other work in Claude; the editor lends Claude what the Mac lacks ({', '.join(supplied)})")
     # claude's command line
     c = claude_cli()
-    if c:
+    if c and not claude_signed_in(c):
+        note("The page is not connected to Claude yet. The first time you press Start the edit or Make the changes, it asks you to sign in once in your browser. After that its buttons start Claude by themselves.")
+    elif c:
         code, out = run([c, "--version"], timeout=30)
-        ok("Claude's command-line program is here" + (f" ({out.split()[0]})" if code == 0 and out.split() else "") + ", so the page's buttons can start an edit")
+        ok("The page can start Claude by itself" + (f" ({out.split()[0]})" if code == 0 and out.split() else ""))
     else:
-        note("Claude's command-line program is not on this Mac, so the page's Start the edit and Make the changes buttons cannot run Claude themselves. "
-             "They give you one line to paste into the Claude app instead, and the edit shows up on the page when Claude is done.")
+        note("Claude's own program was not found, so the page's Start the edit and Make the changes buttons open the Claude app with the request typed in, and you press Return there. "
+             "Opening the Claude app's Code tab once usually puts it in place.")
     if full and not problems:
         say("Making a one-minute test video (a minute or two)...")
         err = smoke()

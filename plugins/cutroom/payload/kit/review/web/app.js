@@ -45,7 +45,7 @@ function setPageName(t) {
 /* ------------------------------------------------------------------ loading */
 async function loadEdits(fresh) {
   const j = await api('/api/edits' + (fresh ? '?fresh=1' : ''));
-  S.edits = j.edits; S.roots = j.roots; S.scanning = j.scanning; S.caps = j.caps || []; S.brands = j.brands || []; S.styles = j.styles || []; S.models = j.go_models || []; S.modelDefault = j.go_model || ''; S.olderDays = j.older_days || 7; S.home = j.home || null; S.lead = j.lead > 0 ? j.lead : 2; S.makes = j.makes || []; S.series = j.series || {}; S.projects = j.projects || []; S.viewDefault = j.view || 'full'; S.canGo = j.can_go !== false; setPageName(j.title); loadSeen(); setJob(j.job); setGo(j.go); setQueue(j.queue);
+  S.edits = j.edits; S.roots = j.roots; S.scanning = j.scanning; S.caps = j.caps || []; S.brands = j.brands || []; S.styles = j.styles || []; S.models = j.go_models || []; S.modelDefault = j.go_model || ''; S.olderDays = j.older_days || 7; S.home = j.home || null; S.lead = j.lead > 0 ? j.lead : 2; S.makes = j.makes || []; S.series = j.series || {}; S.projects = j.projects || []; S.viewDefault = j.view || 'full'; S.canGo = j.can_go !== false; S.canConnect = j.can_go === false && !!j.can_connect; setPageName(j.title); loadSeen(); setJob(j.job); setGo(j.go); setQueue(j.queue);
   $('#pinbtn').hidden = !S.caps.includes('pins'); $('#newedit').hidden = !S.caps.includes('new'); $('#addfiles').hidden = !S.caps.includes('files'); $('#libbtn').hidden = $('#homelib').hidden = !S.caps.includes('library'); $('#projbtn').hidden = $('#homeproj').hidden = $('#wproj').hidden = !S.caps.includes('projects'); applyViewClass(); renderWelcome();
   renderSide();
   // still looking (a drive that is asleep, or macOS asking for permission): check again shortly
@@ -749,7 +749,7 @@ const goModel = () => { const ids = (S.models || []).map(m => m.id), m = localSt
 const goModelName = () => ((S.models || []).find(m => m.id === goModel()) || { label: 'Claude default' }).label;
 const madeBy = (stem, lead) => { const m = S.R && S.R.made && S.R.made[stem]; return m && m.model ? lead + m.model : ''; };
 function goTitle() {
-  if (S.canGo === false) return 'Gives you one line to paste into the Claude app, which does the work from there. This Mac has no Claude command-line program for the page to start.';
+  if (S.canGo === false) return S.canConnect ? 'Asks you to sign in to Claude once, then starts by itself from then on.' : 'Opens the Claude app with the request typed in. You press Return there.';
   if (S.T && !S.T.footage && goBusy()) return inNoteLine(S.edit) ? `In line. It starts when ${ed()} finishes the one before it. Keep this page open.` : `${Ed()} is busy with another one. This puts yours in line: it starts when that one finishes. Keep this page open.`;
   return (S.T && S.T.footage ? 'Claude makes the first edit from this footage.' : 'Claude applies the open notes and makes the next version.') + ` Runs on: ${goModelName()}. You can keep this page open or come back later.`;
 }
@@ -802,25 +802,52 @@ async function sayInClaude() {
   try { j = await api('/api/send', { edit: S.edit, brief: (($('#brief') || {}).value ?? localStorage.getItem(briefKey()) ?? '').trim(), make: S.T.footage && cap('makes') ? makeFor(curEdit()) : null }); }
   catch (err) { return toast(err.message); }
   const foot = !!S.T.footage; S.R = { ...S.R, ...j.review }; S.sent = simple() ? null : j.prompt;
-  await pasteBox(j.prompt, foot ? 'the edit' : 'the changes', foot ? 'the first cut shows up here by itself.' : 'the new version shows up here by itself.');
+  await pasteBox(j.prompt, foot ? 'the edit' : 'the changes', foot ? 'the first cut shows up here by itself.' : 'the new version shows up here by itself.', startGo);
   renderTabs(); if (foot) loadEdits(true);
 }
-async function pasteBox(line, what, then) {      // the one step a person does by hand on a Mac with only the Claude app
+async function pasteBox(line, what, then, retry) {      // the one step a person does by hand on a Mac whose page cannot start Claude
   let copied = false; try { await navigator.clipboard.writeText(line); copied = true; } catch (e) { /* the box holds it, selected */ }
   const ta = h('textarea', { class: 'fview', id: 'sayline', rows: '4', readonly: true }); ta.value = line;
   modal(h('div', { class: 'mt', text: 'One step in the Claude app' }),
-    h('div', { class: 'mnote', text: `This page cannot start ${what} by itself on this Mac. Open the Claude app, click the Code tab, start a new chat there, and paste this line:` }),
+    h('div', { class: 'mnote', text: `Press Open in Claude. The Claude app opens with this already typed in. Press Return there to start ${what}.` }),
     ta,
-    h('div', { class: 'mnote', id: 'saynote', text: (copied ? 'It is already copied, so Cmd+V pastes it. ' : 'Press Cmd+C to copy it. ') + `When Claude says it is done, ${then}` }),
-    h('div', { class: 'mnote dimx', text: 'Why: the button needs Claude\u2019s command-line program, and this Mac does not have it. Nothing you wrote is lost either way.' }),
+    h('div', { class: 'mnote', id: 'saynote', text: `When Claude says it is done, ${then}` }),
+    h('div', { class: 'mnote dimx', text: 'If the app does not open, start a new chat in its Code tab and ' + (copied ? 'press Cmd+V. The line is already copied.' : 'paste this line there.') }),
     h('div', { class: 'macts' },
+      S.canConnect && retry ? h('button', { id: 'signinstead', text: 'Sign in once instead', onclick: () => connectBox(retry, null) }) : null,
       h('button', { text: copied ? 'Copy again' : 'Copy', onclick: () => navigator.clipboard.writeText(line).then(() => toast('Copied.')).catch(() => { ta.focus(); ta.select(); toast('Press Cmd+C to copy it.'); }) }),
-      h('button', { class: 'primary', text: 'Done', onclick: closeModal })));
+      h('button', { text: 'Done', onclick: closeModal }),
+      h('button', { class: 'primary', id: 'openclaude', text: 'Open in Claude', onclick: () => openInClaude(line) })));
   if (!copied) { ta.focus(); ta.select(); }
+}
+const openInClaude = line => api('/api/claude', { op: 'open', line }).then(() => toast('The Claude app is opening. Press Return there to start.')).catch(err => toast(err.message));
+// Claude is on this Mac but this page is not signed in to it: one sign-in in the browser, and from then on every button starts Claude itself.
+// retry: what the person had just pressed, done again once it works. byHand: the way through the Claude app.
+function withClaude(retry, byHand) { return S.canConnect && localStorage.getItem('review.byhand') !== '1' ? connectBox(retry, byHand) : byHand(); }
+function connectBox(retry, byHand) {
+  let live = true;
+  const note = h('div', { class: 'mnote', id: 'signnote' }), acts = h('div', { class: 'macts' });
+  const show = (text, ...btns) => { note.textContent = text; acts.replaceChildren(...btns.filter(Boolean)); };
+  const not = () => byHand ? h('button', { id: 'signnot', text: 'Use the Claude app instead', onclick: () => { live = false; localStorage.setItem('review.byhand', '1'); closeModal(); byHand(); } }) : h('button', { text: 'Not now', onclick: () => { live = false; closeModal(); } });
+  const ask = word => h('button', { class: 'primary', id: 'signin', text: word, onclick: go });
+  const failed = text => show(text, not(), ask('Try again'));
+  async function go() {
+    show('Waiting for you in the browser. Approve it on the page that just opened, then come back here.', h('button', { id: 'signstop', text: 'Cancel', onclick: () => { live = false; api('/api/claude', { op: 'cancel' }).catch(() => {}); closeModal(); } }));
+    try {
+      let g = await api('/api/claude', { op: 'signin' });
+      while (live && g.state === 'waiting') { await new Promise(r => setTimeout(r, 1200)); if ($('#signnote') !== note) live = false; else g = await api('/api/claude'); }
+      if (!live) return;
+      if (g.state !== 'in' || !g.can_go) return failed(g.error || 'The sign-in did not finish. Try again.');
+      S.canGo = true; S.canConnect = false; localStorage.removeItem('review.byhand'); closeModal(); toast('Connected. This page can start Claude by itself now.'); retry();
+    } catch (err) { if (live) failed(err.message); }
+  }
+  show('Your browser opens Claude\u2019s own sign-in page. Approve it there and come back. Your edits use the Claude plan you already have.', not(), ask('Sign in'));
+  modal(h('div', { class: 'mt', text: 'Connect this page to Claude, one time' }),
+    h('div', { class: 'mnote', text: 'After this, the buttons here start your editor by themselves. No more going over to the Claude app.' }), note, acts);
 }
 async function startGo() {
   closeMenu();
-  if (S.canGo === false && S.T.footage) return sayInClaude();      // a first edit needs the editor. Notes may not: the page tries them itself first, and says so if they do
+  if (S.canGo === false && S.T.footage) return withClaude(startGo, sayInClaude);      // a first edit needs the editor. Notes may not: the page tries them itself first, and says so if they do
   askToNotify();
   try {
     const foot = S.T.footage, was = S.edit, body = { edit: S.edit, model: goModel() };
@@ -838,7 +865,7 @@ async function startGo() {
     if (j.go && j.go.edit !== was) { S.go = j.go; await loadEdits(true); await openEdit(j.go.edit); return; }      // footage from the Inbox now has a folder of its own
     S.R = { ...S.R, ...j.review }; setGo(j.go); renderTabs();
     if (j.quick) { setJob(j.job); toast(j.quick.lesson ? `These lesson changes need no AI run. Rendering ${j.job.stem} now. A lesson takes several minutes.` : `These are quick changes, so no AI run is needed. Rendering ${j.job.stem} now.`); }      // the page made the next version itself
-  } catch (err) { if (NO_CLAUDE.test(err.message)) { S.canGo = false; return sayInClaude(); } toast(err.message); }
+  } catch (err) { if (NO_CLAUDE.test(err.message)) { S.canGo = false; return withClaude(startGo, sayInClaude); } toast(err.message); }
 }
 function setGo(g) {
   const was = S.go; S.go = g; ensurePoll(); sideWork();
@@ -1813,21 +1840,23 @@ function startAll(pid) {      // a project's own Start takes only its videos, in
     const n = picked().length;
     go.textContent = n ? `Start ${n}` : 'Start'; go.disabled = !n;
     seg.innerHTML = ''; if (mk && S.makes.length > 1) seg.append(makeSeg(mk, id => { mk = id; draw(); }));
-    hint.textContent = (mk ? makeOf(mk).hint + '. ' : '') + (S.canGo === false ? 'One at a time, in this order. You get one line to paste into the Claude app. The computer has to stay awake.' : `One at a time, in this order, on ${goModelName()}. You can close this page. The computer has to stay awake.`);
+    hint.textContent = (mk ? makeOf(mk).hint + '. ' : '') + (S.canGo === false ? 'One at a time, in this order. ' + (S.canConnect ? 'The first time, you sign in to Claude once. ' : 'It opens the Claude app with the request typed in, and you press Return there. ') + 'The computer has to stay awake.' : `One at a time, in this order, on ${goModelName()}. You can close this page. The computer has to stay awake.`);
   };
-  go.onclick = async () => {
+  go.onclick = () => {
     askToNotify();
-    const all = ta.value.trim(), items = picked().map(e => ({ edit: e.id, make: mk, brief: [localStorage.getItem('review.brief.' + e.id) || '', all].map(x => x.trim()).filter(Boolean).join(' ') }));
+    const all = ta.value.trim(); return start(picked().map(e => ({ edit: e.id, make: mk, brief: [localStorage.getItem('review.brief.' + e.id) || '', all].map(x => x.trim()).filter(Boolean).join(' ') })));
+  };
+  const start = async items => {      // also what runs again once the page is signed in to Claude
     go.disabled = true;
     const byHand = async () => {      // one line for all of them
       const j = await api('/api/send/many', { items });
       if (mk) localStorage.setItem('review.make.' + shapeOf(picked()[0]), mk);
       items.forEach(it => localStorage.removeItem('review.brief.' + it.edit));
-      await loadEdits(true); return pasteBox(j.prompt, j.n > 1 ? 'these edits' : 'the edit', j.n > 1 ? 'each video shows up here as it is finished.' : 'the first cut shows up here by itself.');
+      await loadEdits(true); return pasteBox(j.prompt, j.n > 1 ? 'these edits' : 'the edit', j.n > 1 ? 'each video shows up here as it is finished.' : 'the first cut shows up here by itself.', () => start(items));
     };
     try {
-      if (S.canGo === false) return await byHand();
-      let j; try { j = await api('/api/queue', { items, model: goModel() }); } catch (err) { if (!NO_CLAUDE.test(err.message)) throw err; S.canGo = false; return await byHand(); }
+      if (S.canGo === false) return await withClaude(() => start(items), byHand);
+      let j; try { j = await api('/api/queue', { items, model: goModel() }); } catch (err) { if (!NO_CLAUDE.test(err.message)) throw err; S.canGo = false; return await withClaude(() => start(items), byHand); }
       if (mk) localStorage.setItem('review.make.' + shapeOf(picked()[0]), mk);
       items.forEach(it => localStorage.removeItem('review.brief.' + it.edit));
       closeModal(); S.goHidden = null; await loadEdits(true); setGo(j.go); setQueue(j.queue); if (S.T) renderTabs();
@@ -2392,8 +2421,8 @@ function moveMaking(j) {
   const m = j.move, pair = h('div', { class: 'mpair' }, j.theirs || j.still ? h('figure', {}, j.theirs ? moveClipEl(j.theirs) : h('img', { class: 'mstill', src: j.still, alt: 'Stills of what you saw' }), h('figcaption', { text: 'What you saw' })) : null, j.ours && m ? h('figure', {}, moveClipEl(j.ours), h('figcaption', { text: 'Your version' })) : null);
   if (MV.busy(j)) return h('div', { id: 'mlearn', class: 'mlearn' }, h('div', { class: 'bdraft' }, h('span', { class: 'bdt run', text: learnText(j) }), lk('Stop', 'Stop making it', () => moveApi({ op: 'stop' }))),
     h('div', { class: 'bdt', text: 'This takes a few minutes, up to about 15. You can close this box and keep working.' }), h('div', { class: 'mask', text: '“' + j.note + '”' }), pair);
-  if (j.state === 'handed') return h('div', { id: 'mlearn', class: 'mlearn' }, h('div', { class: 'bdt', text: 'Paste this line into a new Code chat in the Claude app. ' + (j.watch ? 'Claude opens the video in a browser, looks at that moment and makes your version. Nothing is downloaded. ' : '') + 'Your version shows up here when it is ready.' }),
-    h('div', { class: 'bline' }, h('input', { type: 'text', value: j.line, readonly: true, onfocus: ev => ev.target.select() }), h('button', { type: 'button', class: 'primary', text: 'Copy', onclick: () => navigator.clipboard.writeText(j.line).then(() => toast('Copied.')).catch(() => toast('Select the line and press Cmd+C.')) })),
+  if (j.state === 'handed') return h('div', { id: 'mlearn', class: 'mlearn' }, h('div', { class: 'bdt', text: 'Press Open in Claude, then Return in the Claude app. ' + (j.watch ? 'Claude opens the video in a browser, looks at that moment and makes your version. Nothing is downloaded. ' : '') + 'Your version shows up here when it is ready.' }),
+    h('div', { class: 'bline' }, h('input', { type: 'text', value: j.line, readonly: true, onfocus: ev => ev.target.select() }), h('button', { type: 'button', class: 'primary', text: 'Open in Claude', onclick: () => openInClaude(j.line) }), h('button', { type: 'button', text: 'Copy', onclick: () => navigator.clipboard.writeText(j.line).then(() => toast('Copied.')).catch(() => toast('Select the line and press Cmd+C.')) })),
     h('div', { class: 'mask', text: '“' + j.note + '”' }), j.watch && !j.still ? h('div', { class: 'bdt', text: 'If the site will not show the video, drop a screen recording of that part here instead.' }) : null, pair, h('div', { class: 'mbtns' }, h('button', { type: 'button', text: 'Throw it away', onclick: () => moveApi({ op: 'discard' }, 'Thrown away.') })));
   const change = () => { const v = $('#mchange').value.trim(); if (!v) return $('#mchange').focus(); moveApi({ op: 'change', text: v }).then(x => { if (x) { MV.change = false; pollLearn(); drawLibrary(); } }); };
   return h('div', { id: 'mlearn', class: 'mlearn' }, m ? [h('div', { class: 'mname' }, h('b', { text: m.name }), h('span', { text: m.about }))] : null, j.state === 'done' ? null : h('div', { class: 'bdt bad', text: j.state === 'stopped' ? 'Stopped.' : j.error || 'It did not finish.' }),
@@ -2520,7 +2549,7 @@ function guideSections() {
       H('Finding one'),
       UL(['Look at the wall. Every Move is playing, so you can spot it without knowing its name.'], ['Or describe it in the box: "the big word behind me".'], ['Open the video you want it in, pause where it should go, then press ', B('Use in this video'), ' on the Move. It writes the note for you to finish.'], [`You can skip all that and say it in a note: "do the one where the words land as I say them". If more than one fits, ${ed()} uses the closest and asks about the others.`]),
       H('Adding one you saw'),
-      ...([UL(['Press ', B('Add one you saw'), '. Paste the link, or drop a screen recording of it.'], ['Say when it happens and what you like about it: "the big word is behind their head".'], [`${Ed()} studies those few seconds and makes your version, in your colors and font. ` + (S.canGo === false ? 'The page gives you one line to paste into the Claude app to start it.' : 'It takes a few minutes, up to about 15, and you can keep working.')], ['You see the two side by side. Save it, ask for a change, or throw it away.'], ['With a link, you may get one line to paste into the Claude app. Claude then opens the video in a browser and looks at that moment. Nothing is downloaded, and you see stills of theirs instead of a clip.'])]),
+      ...([UL(['Press ', B('Add one you saw'), '. Paste the link, or drop a screen recording of it.'], ['Say when it happens and what you like about it: "the big word is behind their head".'], [`${Ed()} studies those few seconds and makes your version, in your colors and font. ` + (S.canGo === false ? 'The page opens the Claude app with the request typed in, and you press Return there.' : 'It takes a few minutes, up to about 15, and you can keep working.')], ['You see the two side by side. Save it, ask for a change, or throw it away.'], ['With a link, you may get one line to paste into the Claude app. Claude then opens the video in a browser and looks at that moment. Nothing is downloaded, and you see stills of theirs instead of a clip.'])]),
       P('A screen recording always works: Shift-Command-5 on a Mac, or the screen recorder on your phone. A link needs a browser Claude can use: the one inside the Claude app, or Chrome with the Claude extension. Some sites ask you to sign in there first.'),
       P(h('span', { class: 'gdim', text: 'A Move copies the idea, never the footage, words, logo or music. The clip or stills you saved it from stay on this Mac.' }))]]] : []),
     ['styles', 'Styles', () => [
@@ -2714,7 +2743,7 @@ function nextStep(e) {
   const q = e.asks && cap('asks') ? `, ${e.asks} ${e.asks === 1 ? 'question' : 'questions'} for you` : '';
   if (working(e)) return { text: (st === 'new' ? 'Your editor is cutting it' : 'Your editor is making your changes') + since, tone: 'run' };
   if (queued(e) || inNoteLine(e.id)) return { text: 'Waiting its turn', tone: '' };
-  if (st === 'new' && e.handed && S.canGo === false) return { text: 'Handed to the Claude app. It starts when you paste the line there', tone: '', btn: 'Get the line again', act: () => openFromHome(e) };
+  if (st === 'new' && e.handed && S.canGo === false) return { text: 'Handed to the Claude app. It starts when you press Return there', tone: '', btn: 'Open it again', act: () => openFromHome(e) };
   if (st === 'new') return { text: 'Ready to edit', tone: 'now', btn: 'Start the edit', act: () => openFromHome(e) };      // opens it on its Start box; nothing starts by itself
   if (st === 'fix') return { text: `You asked for ${e.open} ${e.open === 1 ? 'change' : 'changes'}`, tone: 'now', btn: 'Make the changes', act: () => openFromHome(e, true) };      // opens it with that button in reach
   if (st === 'done') return cap('pack') ? { text: 'You approved it', tone: 'ok', btn: 'Get it ready to post', act: () => { S.wantPack = e.id; openFromHome(e); } }
@@ -2839,7 +2868,7 @@ function renderSimpleBar() {
   const lined = !foot && goBusy() && inNoteLine(S.edit), lineable = !foot && ready && goBusy();
   const word = foot ? ({ Start: 'Start the edit', Queue: 'Add to the line', 'In line': 'In line' })[startWord()] || 'Start the edit'
     : lined ? 'In line' : open > 1 ? `Make these ${open} changes` : open ? 'Make this change' : 'Make changes';
-  const why = ready && S.canGo === false ? `Gives you one line to paste into the Claude app. Your editor makes the ${foot ? 'first cut' : 'next version'} from there.`
+  const why = ready && S.canGo === false ? (S.canConnect ? 'The first time, you sign in to Claude once. After that this starts by itself.' : `Opens the Claude app with the request typed in. You press Return there, and your editor makes the ${foot ? 'first cut' : 'next version'}.`)
     : lineable ? 'Your editor is busy with another video. This puts yours in line: it starts when that one finishes. Keep this page open.'
     : ready ? (foot ? 'Your editor makes the first cut from this recording. You can leave the page meanwhile.' : 'Your editor makes the next version with what you asked for. You can leave the page meanwhile.')
     : mine ? 'Your editor is already working on this one.' : foot ? (e && queued(e) ? 'This one is already in line.' : 'Your editor is busy. Try again in a moment.')

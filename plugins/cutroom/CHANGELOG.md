@@ -2,6 +2,11 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.4.3 (December 24, 2026)
+
+- **No more copying and pasting.** The first time you press Start the edit or Make the changes, the page asks you to sign in to Claude once, in your browser. After that the buttons start your editor by themselves, on any Mac with the Claude app. There is nothing to install.
+- **Prefer to work in the Claude app?** Choose that instead, and it opens with your request already typed in. Press Return to start.
+
 ## 0.4.2 (December 24, 2026)
 
 - **Updating is one step.** Say "update the editor" and it looks for a newer version, installs it, and tells you what is new. Before, you had to refresh the list in Claude's Plugins screen first, or it would call an old version the latest.

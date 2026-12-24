@@ -16,5 +16,6 @@ It starts the page if it is not running and opens it in the person's browser. Pa
 - The page keeps running after Claude is closed, and comes back by itself after the Mac restarts.
 - If it says the editor is not set up yet, offer to set it up (`/cutroom:setup`).
 - If it says the page did not start, run `/cutroom:check` and go by what that says.
-- On a Mac that has the Claude app but no `claude` command, the page's Start the edit and Make the changes buttons open a small box titled "One step in the Claude app" with one line to paste into a chat. That is expected. When the person pastes that line to you, do what it says with the editing skill.
+- The first time the person presses Start the edit or Make the changes, the page may ask them to "Connect this page to Claude, one time". They press Sign in, approve it in the browser, and come back; from then on the buttons start Claude by themselves. Nothing has to be installed. You cannot do this sign-in for them, and never ask for a password or a code.
+- If they choose the Claude app instead, the page opens a new chat with one line typed in. When you are sent that line, do what it says with the editing skill.
 - Never start the page any other way (no `python3 .../server.py`, no Terminal window).

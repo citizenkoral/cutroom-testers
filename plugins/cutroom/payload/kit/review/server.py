@@ -22,7 +22,7 @@ else the first ROOT; the shipped config uses ~/Movies/Edits). That folder, and a
 the list as footage waiting for its first edit; Start runs Claude on it the same way Go runs it on notes.
 
 Python 3.9+ standard library only. ffprobe reads the duration, ffmpeg draws the waveform."""
-import base64, contextlib, fnmatch, hashlib, json, mimetypes, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse
+import base64, contextlib, fnmatch, glob, hashlib, json, mimetypes, os, re, shutil, signal, subprocess, sys, threading, time, urllib.parse
 try: import fcntl
 except ImportError: fcntl = None                 # not a Unix: review files are then guarded inside this process only
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -3203,11 +3203,68 @@ def adopt_inbox(e):
     return d
 
 def claude_exe():
-    """where Claude's command-line program is, or None. A set path wins (SHORTFORM_REVIEW_CLAUDE, else config review.go.claude).
-    The Claude desktop app alone does not bring one, so a Mac can have Claude and still have nothing here to start."""
-    exe = os.environ.get("SHORTFORM_REVIEW_CLAUDE") or (RCFG.get("go") or {}).get("claude")
-    if exe: return shutil.which(os.path.expanduser(str(exe)))
-    return shutil.which("claude") or next((x for x in (os.path.expanduser("~/.local/bin/claude"),) if os.path.exists(x)), None)
+    """Claude's program, when this page can start it: found AND signed in. Else None, and the page offers to sign in once
+    (claude_found is there) or hands the work to the Claude app. A path that was set by hand is taken as it is."""
+    exe = claude_set()
+    if exe and exe != "app": return shutil.which(os.path.expanduser(exe))
+    exe = claude_found()
+    return exe if exe and claude_signed_in(exe) else None
+
+def claude_set():
+    """SHORTFORM_REVIEW_CLAUDE, else config review.go.claude: a path, or "app" = only the copy the Claude app keeps"""
+    return str(os.environ.get("SHORTFORM_REVIEW_CLAUDE") or (RCFG.get("go") or {}).get("claude") or "")
+
+def claude_found():
+    """Claude's program on this Mac, signed in or not: the installed command, else the copy the Claude app keeps for its Code
+    tab. The app replaces that copy when it updates, so the newest is looked up each time and never remembered."""
+    exe = claude_set()
+    if exe and exe != "app": return shutil.which(os.path.expanduser(exe))
+    if exe != "app":
+        got = shutil.which("claude") or next((x for x in (os.path.expanduser("~/.local/bin/claude"),) if os.path.exists(x)), None)
+        if got: return got
+    base = os.path.expanduser("~/Library/Application Support/Claude/claude-code")
+    apps = [x for pat in ("*/*/claude.app/Contents/MacOS/claude", "*/claude.app/Contents/MacOS/claude") for x in glob.glob(os.path.join(glob.escape(base), pat)) if os.access(x, os.X_OK)]
+    return max(apps, key=lambda x: [int(n) for n in re.findall(r"\d+", os.path.relpath(x, base).split(os.sep)[0])], default=None)
+
+# Being signed in to the Claude app does not sign this program in: it keeps a sign-in of its own, made once in the browser.
+SIGN = {"exe": None, "at": 0.0, "ok": False, "proc": None, "state": None, "error": None}      # state: None, waiting, in, failed
+SIGN_LOCK = threading.Lock(); SIGN_LIMIT = 600
+
+def claude_signed_in(exe, fresh=False):
+    with SIGN_LOCK:
+        if not fresh and SIGN["exe"] == exe and time.time() - SIGN["at"] < (300 if SIGN["ok"] else 15): return SIGN["ok"]
+        ok = True                                                 # one too old to say is tried, as it always was
+        try: ok = json.loads(subprocess.run([exe, "auth", "status"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15, env=agent_env()).stdout).get("loggedIn") is not False
+        except (OSError, ValueError, AttributeError, subprocess.SubprocessError): pass
+        SIGN.update(exe=exe, at=time.time(), ok=ok); return ok
+
+def sign_view(): return {"state": SIGN["state"], "error": SIGN["error"], "can_go": bool(claude_exe())}
+
+def sign_in():
+    """start Claude's own sign-in: it opens its page in the browser and comes back by itself. The page never sees a password or a key."""
+    exe = claude_found()
+    if not exe: raise ValueError("Claude was not found on this Mac. Open the Claude app, click its Code tab once, then try again.")
+    sign_stop()
+    p = subprocess.Popen([exe, "auth", "login", "--claudeai"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", env=agent_env(), start_new_session=True)
+    SIGN.update(proc=p, state="waiting", error=None)
+    clock = threading.Timer(SIGN_LIMIT, lambda: _killpg(p.pid) if p.poll() is None else None); clock.daemon = True; clock.start()
+    def wait():
+        p.communicate(); clock.cancel(); ok = p.returncode == 0 and claude_signed_in(exe, fresh=True)      # what it printed may hold sign-in details: it is not kept
+        if SIGN["proc"] is not p: return                          # cancelled, or started again
+        SIGN.update(proc=None, state="in" if ok else "failed", error=None if ok else "The sign-in did not finish. Try again, and approve it in the browser page that opens.")
+    threading.Thread(target=wait, daemon=True).start()
+
+def sign_stop():
+    p = SIGN["proc"]; SIGN.update(proc=None, state=None, error=None)
+    if p and p.poll() is None: _killpg(p.pid)
+
+OPEN_LINES = re.compile(r"(Edit this footage|Edit this video|Edit these \d+ videos|Apply my review notes|Make this Move)\b[^\r\n]{1,4000}$")
+def open_in_claude(line):
+    """the Claude app, on a new Code chat with the line already typed in. The person presses Return; nothing is sent for them."""
+    line = str(line or "")
+    if not OPEN_LINES.match(line): raise ValueError("That is not a line this page made.")
+    r = subprocess.run(["/usr/bin/open", "claude://code/new?q=" + urllib.parse.quote(line, safe="")], capture_output=True, text=True, timeout=15)
+    if r.returncode: raise ValueError("The Claude app did not open. Open it yourself, start a new chat in the Code tab, and press Cmd+V.")
 
 def page_title():
     """config review.title: the name the page shows for itself in place of Review (a product that ships this page under its own name)"""
@@ -3894,7 +3951,7 @@ class Handler(BaseHTTPRequestHandler):
                                    "styles": [{"id": x["id"], "name": x["name"], "shape": x["shape"], "brand": x["brand"]} for x in styles_all()],
                                    "brands": [{"id": b["id"], "name": b["name"]} for b in brands_all()],
                                    "view": "simple" if str(RCFG.get("view") or "").strip().lower() == "simple" else "full",
-                                   "can_go": bool(claude_exe()), "title": page_title(),      # can_go false: the page hands over a line to paste into the Claude app instead
+                                   "can_go": bool(claude_exe()), "can_connect": not claude_exe() and bool(claude_found()), "title": page_title(),      # can_go false: the page offers to sign in once (can_connect), or opens the Claude app with the line typed in
                                    "series": {str(k).lower(): str(v) for k, v in (RCFG.get("series") or {}).items()} if isinstance(RCFG.get("series"), dict) else {},
                                    "makes": [{k: m[k] for k in ("id", "label", "hint")} for m in MAKES], "queue": queue_view(),
                                    "go_models": GO_MODELS, "go_model": GO_MODEL, "older_days": OLDER_DAYS, "home": home_view(), "lead": LEAD,
@@ -3904,6 +3961,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/review":
                 e = get_edit(q["edit"]); r = review_out(e, load_review(e)); r["brief"] = brief_path(e); r["file"] = e["review"]
                 return self._json(r)
+            if u.path == "/api/claude": return self._json(sign_view())
             if u.path == "/api/job": return self._json({"job": job_view(), "go": go_view(), "queue": queue_view()})
             if u.path == "/api/library": return self._json(lib_view())
             if u.path == "/api/project":
@@ -4186,6 +4244,13 @@ class Handler(BaseHTTPRequestHandler):
                 n = queue_add(B.get("items"), B.get("model"))
                 time.sleep(0.3)                                       # the first one usually starts at once: answer with it running
                 return self._json({"added": n, "go": go_view(), "queue": queue_view()})
+            if u.path == "/api/claude":                                   # {op: signin | cancel | open, line}
+                op = B.get("op")
+                if op == "signin": sign_in()
+                elif op == "cancel": sign_stop()
+                elif op == "open": open_in_claude(B.get("line"))
+                else: return self._json({"error": "unknown op"}, 400)
+                return self._json(sign_view())
             if u.path == "/api/send/many":                                # the same, for a Mac whose page cannot start Claude: one line to paste for all of them
                 line, n = send_many(B.get("items")); STATE["scan_at"] = 0.0
                 return self._json({"prompt": line, "n": n})

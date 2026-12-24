@@ -14,7 +14,7 @@ case "$cmd" in
     if [ "$cmd" = update ] && [ "${1:-}" != "--here" ] && [ -f "$HOME_DIR/state.json" ] && "$PY" -I -c "" 2>/dev/null; then
       exec "$PY" -I -B "$PAYLOAD/tool/refresh.py" "$PAYLOAD"
     fi
-    if [ "$cmd" = update ] && [ -f "$HOME_DIR/state.json" ]; then echo "Bringing this Mac up to $TITLE 0.4.2 (only what changed is fetched)."; fi
+    if [ "$cmd" = update ] && [ -f "$HOME_DIR/state.json" ]; then echo "Bringing this Mac up to $TITLE 0.4.3 (only what changed is fetched)."; fi
     exec /bin/sh "$PAYLOAD/tool/setup.sh" "$PAYLOAD" "$HOME_DIR" ;;
   remove)
     exec /bin/sh "$PAYLOAD/tool/remove.sh" "$PAYLOAD" "$HOME_DIR" "$@" ;;
@@ -24,7 +24,7 @@ case "$cmd" in
     [ $# -gt 0 ] || { echo "usage: $ID run <command...>"; exit 2; }
     exec "$@" ;;
   version|--version)
-    echo "$TITLE 0.4.2" ;;
+    echo "$TITLE 0.4.3" ;;
   *)
     [ -x "$PY" ] && [ -f "$HOME_DIR/state.json" ] || { echo "$TITLE is not set up on this Mac yet. Say \"set up the editor\" first."; exit 2; }
     exec "$PY" -I -B "$PAYLOAD/tool/tool.py" "$cmd" "$@" ;;
