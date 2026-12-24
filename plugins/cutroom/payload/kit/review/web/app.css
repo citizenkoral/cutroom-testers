@@ -640,6 +640,46 @@ body.simple .lrow, body.simple .lhead .ln { font-size: 13.5px; }
 body.simple .lhead .lhint, body.simple .lrow .lnote { font-size: 12.5px; }
 body.simple .lhead button { height: 26px; font-size: 12.5px; padding: 0 12px; }
 
+/* the ready-made looks, in a style */
+.looks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.look { display: grid; gap: 2px; height: auto; padding: 0 0 8px; text-align: left; overflow: hidden; white-space: normal; background: #101214; border: 1px solid var(--line2); border-radius: 3px; }
+.look img { width: 100%; aspect-ratio: 32 / 9; object-fit: cover; display: block; margin-bottom: 6px; }
+.look b { padding: 0 10px; color: #fff; font-weight: 600; }
+.look span { padding: 0 10px; color: var(--dim); font-size: 12px; line-height: 1.35; }
+.look:hover { border-color: #4a505a; }
+.look.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.lookown { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 12px; }
+.lookown label { display: grid; gap: 3px; color: var(--dim); font-size: 12px; }
+.lookown select { width: 100%; }
+.lcol { display: flex; align-items: center; gap: 8px; }
+.lcol input { width: 44px; height: 26px; padding: 0; background: none; border: 1px solid var(--line2); border-radius: 3px; cursor: pointer; }
+.lcol i { font: 12px var(--mono); color: var(--text); }
+.bf.bend .lk + .lk { margin-left: 18px; }
+
+/* a project: the library's shelves, with a title for each video and a way to move a file */
+#projbtn { margin: 6px 8px 0; }
+#homeproj { height: 34px; padding: 0 16px; font-size: 14px; }
+.mbox.lib.proj, body.simple .mbox.lib.proj { width: 860px; max-width: calc(100vw - 40px); }
+.mbox .pname { width: 100%; height: 34px; box-sizing: border-box; padding: 0 8px; margin-left: -8px; background: none; border: 1px solid transparent; border-radius: 3px; color: #fff; font: inherit; font-size: 17px; font-weight: 600; user-select: text; }
+.mbox .pname:hover, .mbox .pname:focus { background: #0f1113; border-color: var(--line2); }
+.mbox.proj #pbrief { width: 100%; box-sizing: border-box; margin: 6px 0 8px; }
+.prules { display: flex; gap: 18px; padding: 0 0 10px; }
+.prule { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 12.5px; }
+.psel, .pmove { height: 26px; box-sizing: border-box; padding: 0 6px; background: #0f1113; border: 1px solid var(--line2); border-radius: 3px; color: var(--text); font: inherit; font-size: 12.5px; }
+.lrow.prw { grid-template-columns: 58px minmax(0, 1.25fr) minmax(0, 1fr) 82px 18px; padding: 5px 0; }
+.lrow.prw .lth { width: 58px; height: 34px; }
+.lrow.prw .lfn { display: grid; grid-template-columns: minmax(0, auto) auto 1fr; }
+.lrow.prw .lfn em { grid-column: 1 / -1; color: var(--dim); font-size: 11.5px; font-style: normal; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lrow.prw .lnote { background: #0f1113; border-color: var(--line); }
+span.pmove { background: none; border: 0; }
+select.pmove { color: var(--dim); }
+.lrow.prw .lfn i { white-space: normal; }
+#projgo { min-width: 150px; }
+.hv-group.pj { font-size: 15px; }
+.hv-group.pj button { height: 28px; padding: 0 12px; margin-left: 12px; font-size: 13px; font-weight: 400; }
+.w3 + .w3 { margin-top: 4px; }
+body.simple .lrow.prw .lfn em { font-size: 12.5px; }
+
 /* the library's second tab: one sheet per brand */
 .lib-head { display: flex; align-items: center; gap: 14px; }
 .lib-head .mt { flex: none; }

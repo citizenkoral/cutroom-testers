@@ -54,6 +54,8 @@ plan.json:
      {"type": "logos",   "files": ["assets/a.png", "assets/b.png"], "title": "", "at": 18, "dur": 2.5},
      {"type": "endcard", "text": "see details<br>yourdomain.com", "logo": "assets/logo.png", "dur": 2.0},                               # full frame, last 2 s by default (at = end - dur)
      {"type": "titlecard", "role": "open", "tag": "Lesson 02", "course": "My Course", "title": ["Build a studio", "that's always ready."], "hl": ["always ready."], "excuse": "..."},   # opening card over "head" (wide videos only); builds on, then leaves to show the speaker
+     {"type": "sidepanel", "side": "right", "on_word": "five", "dur": 24, "kicker": "Five reasons", "title": ["Why we stop"], "numbered": True,                          # wide videos: the speaker moves over, the points land as they are said
+      "items": [{"text": "I have to set up every time.", "on_word": "set up", "strike_on_word": "module one"}], "note": {"text": ["Pick one."], "on_word": "pick"}},      # colors, paper and faces come from the plan's "look" (reference/looks.md)
      {"type": "titlecard", "role": "close", "tag": "Up next · Lesson 03", "title": ["Light, sound, framing."], "move": ["Pick your one spot."]},                                       # closing card over "tail"; "look": "plain" | "paper", "photo": a cutout PNG; config "titlecards" holds the defaults (reference/titlecards.md)
      {"type": "pixel_list", "title": "3 things i'll cover", "items": ["...", "...", "..."], "at": 0, "dur": 12,                          # free overlay: list card, item lines mosaic-pixelated
       "reveal": [{"on_word": "first", "after_src": 10}, 7.9, {"on_word": "third"}], "style": {"y": 0.62}}                               # each line clears 24 -> 12 -> 6 -> sharp (2 fr/step) at its reveal (word or edited s); pixel_list.py
@@ -293,6 +295,16 @@ def main():
     if not os.path.exists(src): sys.exit(f"source not found: {src} (paths in a plan are relative to the plan file)")
     for key, hint in (("words", "run scripts/transcribe.sh first"), ("silences", "written by scripts/transcribe.sh"), ("silences_tight", "written by scripts/transcribe.sh")):
         if P.get(key) and not os.path.exists(absp(P[key])): sys.exit(f"{key} file not found: {absp(P[key])} ({hint})")
+    LOOK = None
+    if P.get("look"):
+        import looks as _looks
+        LOOK = _looks.resolve(P["look"], CFG)
+        if LOOK: print(f"look: {LOOK['name']}" + (f" (made from {LOOK['from']})" if LOOK["from"] != LOOK["id"] else ""))
+        else: print(f"WARN look '{P['look']}' is not one there is; the settings are used (scripts/looks.py lists them)")
+    if LOOK and not (P.get("captions") or {}).get("preset"):                       # the look's caption face and color, under anything the plan says
+        _c = P.get("captions") or {"enabled": True}; _w = {"weight": 400 if "Marker Felt" in str(LOOK["captions"].get("font")) else 800, "stroke": 0, "letterSpacing": "normal"}
+        P["captions"] = {**LOOK["captions"], **_c, "png": {**({} if "font" in _c else _w), **(_c.get("png") or {})}}
+        if "font" not in _c: P["captions"].setdefault("boil", False)
     cap0 = P.get("captions", {"enabled": True})
     needs_node = bool(P.get("overlays") or P.get("text_behind") or P.get("treatments")) or \
         bool(cap0.get("enabled", True) and P.get("words") and (cap0.get("engine", "auto") == "png" or (cap0.get("engine", "auto") == "auto" and not has_filter("ass"))))
@@ -529,10 +541,16 @@ def main():
     tail = float(P.get("tail", 0) or 0); tail_fr = frames(tail); tail = tail_fr / fps
     overlays = []; ov_caption_gaps = []   # overlays with "captions": false hide the captions while they are up (a split-stage text card)
     for k, ov in enumerate(P.get("overlays", [])):
-        ov = dict(ov); ov["place"] = ov.get("place", "stage" if ov["type"] in STAGE_TYPES else ("full" if ov["type"] in ("endcard", "titlecard") else "free"))
+        ov = dict(ov); ov["place"] = ov.get("place", "stage" if ov["type"] in STAGE_TYPES else ("full" if ov["type"] in ("endcard", "titlecard", "sidepanel") else "free"))
+        if ov["type"] == "sidepanel":   # half the frame for words, the speaker in the other half (wide videos)
+            if W < H: print(f"WARN overlay {k} sidepanel: side panels are for wide (16:9) videos; use a card or the split stage on a tall one; skipped"); continue
+            _sp = {q: v for q, v in (CFG.get("sidepanel") or {}).items() if not q.startswith("_")}
+            ov["style"] = {**_sp, **((LOOK or {}).get("sidepanel") or {}), **(ov.get("style") or {})}; ov.setdefault("captions", False)
+            ov["side"] = "left" if ov.get("side") == "left" else "right"
         if ov["type"] == "titlecard":   # opening / closing card of a whole video: defaults from config "titlecards", placed on the held first / last frame
             if W < H: print(f"WARN overlay {k} titlecard: opening and closing cards are for wide (16:9) videos; skipped"); continue
             _tc = {q: v for q, v in (CFG.get("titlecards") or {}).items() if not q.startswith("_")}
+            if LOOK: _tc = {**_tc, **LOOK["titlecards"], "style": dict(LOOK["titlecards"]["style"])}      # the plan's look wins over the settings (their course name and photo stay)
             ov = {**_tc, **ov}; ov["style"] = {**(_tc.get("style") or {}), **(ov.get("style") or {})}
             ov["role"] = "close" if ov.get("role") == "close" else "open"; ov.setdefault("captions", False)
             if ov["role"] == "open":
@@ -575,11 +593,35 @@ def main():
         if merged and a <= merged[-1][1] + 1e-6: merged[-1] = (merged[-1][0], max(merged[-1][1], b))
         else: merged.append((a, b))
     windows = merged
+    # side panels: each one is a stretch of the edit where the speaker is reframed into one half (seg_vf "side"); two that touch
+    # on the same side are one stretch, so the speaker does not swing back between them
+    MORPH = max(1, frames(0.45)); sides = []
+    for ov in sorted([o for o in overlays if o["type"] == "sidepanel"], key=lambda o: o["_t0"]):
+        a = frames(ov["_t0"]); b = a + ov["_nfr"]
+        if sides and a < sides[-1]["b"]:
+            cut = sides[-1]["b"] - a; print(f"WARN overlay {ov['_k']} sidepanel starts before the panel ahead of it is over; it starts {cut} frame(s) later"); a = sides[-1]["b"]
+            if b - a < MORPH * 2: ov["_nfr"] = 0; continue
+            ov["_t0"], ov["_nfr"], ov["_D"] = a / fps, b - a, (b - a) / fps
+        w = {"a": a, "b": b, "side": ov["side"], "ov": ov, "min": 0 if sides and sides[-1]["b"] == a and sides[-1]["side"] == ov["side"] else MORPH, "mout": MORPH}
+        if w["min"] == 0: sides[-1]["mout"] = 0
+        if a < head_fr: print(f"WARN overlay {ov['_k']} sidepanel sits on the held first frame; the speaker cannot move there")
+        sides.append(w); ov["_side"] = w
+    overlays = [o for o in overlays if o["_nfr"] > 0]
     def cut_segments(segs, windows):
         out, acc_fr = [], head_fr
         for si, s in enumerate(segs):
             fi, fo = frames(s["in"]), frames(s["out"]); L = fo - fi; a_e, b_e = acc_fr, acc_fr + L
             lay_fixed = s.get("layout") if s.get("layout") in ("full", "split") else (layout_mode if layout_mode in ("full", "split") else None)
+            edges = [e for w in sides for e in (w["a"], w["b"]) if a_e < e < b_e]
+            if edges or any(w["a"] <= a_e and b_e <= w["b"] for w in sides):      # a side panel is up during (part of) this take
+                cuts = sorted({a_e, b_e, *edges}); base_s = {q: v for q, v in s.items() if q not in ("zoom_to", "ramp")}
+                for i in range(len(cuts) - 1):
+                    ea, eb = cuts[i], cuts[i + 1]; w = next((w for w in sides if w["a"] <= ea and eb <= w["b"]), None)
+                    q = dict(s) if i == 0 and not w else dict(base_s, zoom=s.get("zoom_to") or s.get("zoom", 1.0))      # a push-in plays once, then its size holds
+                    q.update({"in": round((fi + ea - a_e) / fps, 6), "out": round((fi + eb - a_e) / fps, 6), "layout": "side" if w else (lay_fixed or "full"), "take": si})
+                    if w: q["_side"] = {"side": w["side"], "off": ea - w["a"], "n": w["b"] - w["a"], "min": w["min"], "mout": w["mout"], "style": w["ov"]["style"]}
+                    out.append(q)
+                acc_fr = b_e; continue
             if lay_fixed: out.append(dict(s, take=si, layout=lay_fixed)); acc_fr = b_e; continue
             cuts = sorted({a_e, b_e} | {frames(w) for wa, wb in windows for w in (wa, wb) if a_e < frames(w) < b_e})
             for i in range(len(cuts) - 1):
@@ -604,6 +646,14 @@ def main():
     else:
         head_c, head_top_px = H * 0.5, H * 0.3; split_eye_px = None
         if any(s["layout"] == "split" for s in segs): print("WARN split layout without framing.json: speaker panel crops the middle of the frame")
+    SIDE_W = even(W * 0.52); GROUND_FR = max(4, frames(0.5)); meta_w, meta_h = 0, 0
+    if sides:
+        _r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height:stream_side_data=rotation", "-of", "json", src], capture_output=True, text=True)
+        try:
+            _s = json.loads(_r.stdout)["streams"][0]; meta_w, meta_h = _s["width"], _s["height"]
+            if any(abs(int(x.get("rotation", 0))) in (90, 270) for x in _s.get("side_data_list", [])): meta_w, meta_h = meta_h, meta_w
+        except (ValueError, KeyError, IndexError): pass
+        if not (framing_full and framing_full.get("face")): print("WARN side panel without a face in framing.json: the middle of the picture is used as the speaker")
     def split_crop_y(z):
         """top of the panel crop inside the (zoomed) W x H reframe: head box centred, head top >= headroom px inside, clamped to the frame"""
         c = (head_c - H / 2) * z + H / 2; ht = (head_top_px - H / 2) * z + H / 2
@@ -627,6 +677,16 @@ def main():
                   f"zoompan=z='{z}+({z1}-{z})*(1-pow(1-min(max(in-1,0)/{R},1),2))':x='iw/2-iw/zoom/2':y='{zy}':d=1:s={W}x{H}:fps={fps_str}")
             return vf + f",setsar=1,fps={fps_str}"
         vf = f"scale={sw}:{sh}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}:(iw-ow)*{seg_focus(s)}:(ih-oh)*{crop_fy(z)}"
+        if s.get("layout") == "side":      # the speaker glides over into the free half while the panel comes in from its own edge
+            q = s["_side"]; sc = max(sw / meta_w, sh / meta_h) if meta_w and meta_h else 1.0
+            fx = framing_full["face"] if framing_full and framing_full.get("face") else {"left": 0.5, "right": 0.5}
+            hx = (fx["left"] + fx["right"]) / 2 * meta_w * sc - (meta_w * sc - W) * seg_focus(s) if meta_w else W / 2
+            FW = W - SIDE_W; right = q["side"] == "right"; sx = hx - (FW / 2 if right else SIDE_W + FW / 2); sx = max(0, min(SIDE_W, sx)) if right else max(-SIDE_W, min(0, sx))
+            rise = f"(1-pow(1-min(max((n+{q['off']})/{q['min']},0),1),3))" if q["min"] else "1"; fall = f"(1-pow(1-min(max(({q['n'] - 1}-n-{q['off']})/{q['mout']},0),1),3))" if q["mout"] else "1"
+            e = f"min({rise},{fall})"
+            vf += (f",setsar=1,fps={fps_str},pad=iw+{2 * SIDE_W}:ih:{SIDE_W}:0:color=black,crop={W}:{H}:x='{SIDE_W}+({sx:.1f})*{e}':y=0[spk];[GROUND]trim=start_frame={q['off'] % GROUND_FR},setpts=PTS-STARTPTS[gnd];"
+                   f"[spk][gnd]overlay=x='" + (f"{W}-{SIDE_W}*{e}" if right else f"-{SIDE_W}+{SIDE_W}*{e}") + f"':y=0:eval=frame,format=yuv420p")      # the paper loops for ever; build_piece stops at the piece's own frame count
+            return vf + f",setsar=1,fps={fps_str}"
         if s.get("layout") == "split": vf += f",crop={W}:{PH}:0:{split_crop_y(z)},pad={W}:{H}:0:{PANEL_Y}:color={stage_cfg['bg']}"
         return vf + f",setsar=1,fps={fps_str}"
     if any(s["layout"] == "split" for s in segs):
@@ -661,9 +721,22 @@ def main():
     #      trim/atrim then take the exact frame count. A retime or zoom change rebuilds only the piece it touched.
     hw = ["-hwaccel", P["hwaccel"]] if P.get("hwaccel") else []   # e.g. "videotoolbox" for HEVC phone footage
     pieces_dir = os.path.join(cache_root, "pieces"); piece_files = []; built = 0
+    def side_ground(st):
+        """the paper (or solid colour) under a side panel: half a second that loops, four drawings of the same sheet -> path"""
+        pics = [p for p in (st.get("paper") or []) if os.path.exists(os.path.expanduser(p))] if isinstance(st.get("paper"), list) else []
+        color = st.get("ground") or "#17181A"; key = h("ground2", [fsig(p) for p in pics], color if not pics else "", SIDE_W, H, fps_str, GROUND_FR); g = os.path.join(cache_root, "grounds", key + ".mov")
+        if dry or (os.path.exists(g) and not nocache): return g, key
+        os.makedirs(os.path.dirname(g), exist_ok=True); tmp = g + ".tmp.mov"; enc = ["-frames:v", str(GROUND_FR), "-r", fps_str, "-c:v", "libx264", "-preset", "fast", "-crf", "12", "-pix_fmt", "yuv420p", tmp]
+        if pics:
+            ins = [x for p in pics for x in ("-loop", "1", "-framerate", f"{len(pics) * 2}", "-t", f"{1 / (len(pics) * 2):.6f}", "-i", p)]
+            fc = "".join(f"[{i}:v]scale=-2:{H}:flags=lanczos:in_color_matrix=bt601:in_range=pc:out_color_matrix=bt709:out_range=tv,format=yuv420p,crop={SIDE_W}:{H}:0:0,setsar=1[g{i}];" for i in range(len(pics))) + "".join(f"[g{i}]" for i in range(len(pics))) + f"concat=n={len(pics)}:v=1,tpad=stop=-1:stop_mode=clone,fps={fps_str}[v]"      # a JPEG's colors are told apart from a video's, or the paper turns green
+            cmd = ["ffmpeg", "-y", "-v", "error"] + ins + ["-filter_complex", fc, "-map", "[v]"] + enc
+        else: cmd = ["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c={color}:s={SIDE_W}x{H}:r={fps_str}"] + enc
+        subprocess.run(cmd, check=True); os.replace(tmp, g); return g, key
     def build_piece(s, n, what="piece"):
         """the reframed piece for segment dict s (n frames) from the cache, rendered when missing -> (path, key, built_now)"""
-        vf = seg_vf(s); key = h("piece2", src_sig, round(s["in"], 6), n, vf, fps_str); pf = os.path.join(pieces_dir, f"{key}.mov")      # piece2: exact first frame in HEVC footage
+        vf = seg_vf(s); ground, gkey = side_ground(s["_side"]["style"]) if s.get("layout") == "side" else (None, None)
+        key = h(*(["piece2", src_sig, round(s["in"], 6), n, vf, fps_str] + ([gkey] if gkey else []))); pf = os.path.join(pieces_dir, f"{key}.mov")      # piece2: exact first frame in HEVC footage
         if dry or (os.path.exists(pf) and not nocache): return pf, key, False
         os.makedirs(pieces_dir, exist_ok=True); tmp = pf + ".tmp.mov"
         # Seek a full second early and take frames by their own timestamps. Seeking to half a frame before `in` and
@@ -671,8 +744,8 @@ def main():
         # most cameras): reproduced Dec 17 2026, tests/test_piece_frames.py. `lead` is how far ahead of `in` the seek lands.
         ss = max(0.0, s["in"] - 1.0); lead = s["in"] - ss
         seek = ["-ss", f"{ss:.6f}", "-t", f"{lead + (n + 2) / fps:.6f}"]
-        subprocess.run(["ffmpeg", "-y", "-v", "error"] + hw + seek + ["-i", src] + (seek + ["-i", asrc] if asrc else []) + [
-                        "-filter_complex", f"[0:v]select='gte(t\\,{max(0.0, lead - half):.6f})',trim=end_frame={n},setpts=PTS-STARTPTS,{vf}[v];[{1 if asrc else 0}:a]atrim=start={lead:.6f}:duration={n / fps:.6f},asetpts=PTS-STARTPTS[a]",
+        subprocess.run(["ffmpeg", "-y", "-v", "error"] + hw + seek + ["-i", src] + (seek + ["-i", asrc] if asrc else []) + (["-stream_loop", "-1", "-i", ground] if ground else []) + [
+                        "-filter_complex", f"[0:v]select='gte(t\\,{max(0.0, lead - half):.6f})',trim=end_frame={n},setpts=PTS-STARTPTS,{vf.replace('[GROUND]', f'[{2 if asrc else 1}:v]')}[v];[{1 if asrc else 0}:a]atrim=start={lead:.6f}:duration={n / fps:.6f},asetpts=PTS-STARTPTS[a]",
                         "-map", "[v]", "-map", "[a]", "-frames:v", str(n), "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", "-r", fps_str,
                         "-c:a", "pcm_s16le", "-ar", "48000", tmp], check=True)
         got = probe(tmp)
@@ -953,6 +1026,42 @@ def main():
             print(f"overlay {k} titlecard ({ov['role']}, {spec['look']}) '{' '.join(spec['title']) if isinstance(spec['title'], list) else spec['title']}' at {t0:.2f}s for {D:.2f}s")
             if ov.get("sfx") and P.get("sfx", True): sfx_events.append((t0 + 0.35, ov["sfx"], ov.get("sfx_gain", sgain(ov["sfx"]))))
             continue
+        if typ == "sidepanel":    # the words of a side panel (scripts/render_sidepanel.mjs); the paper and the speaker moving over are in the piece itself
+            w = ov["_side"]; board = 1920 / W; t_in = w["min"] / fps
+            def when(d, what, word="on_word", num="at"):
+                """a point's own moment, in seconds from the start of the panel"""
+                if d.get(num) is not None: return round(float(d[num]) - t0, 4)
+                if d.get(word) is None: return None
+                toks = str(d[word]).split(); norm = lambda x: x.lower().replace("\u2019", "'").strip(".,!?;:\"'()")
+                if len(toks) > 1:                                  # a phrase: the first place its words are said one after the other
+                    hit = next((we0[i]["start"] for i in range(len(we0) - len(toks) + 1) if we0[i]["start"] >= d.get("after", t0) - 0.5 and all(norm(we0[i + q]["w"]) == norm(toks[q]) for q in range(len(toks)))), None)
+                    if hit is None: print(f"WARN overlay {k} sidepanel {what}: '{d[word]}' is not said after {d.get('after', t0):.1f}s"); return None
+                    return round(hit + d.get("offset", 0.0) - t0, 4)
+                v = find_word_time({**{q: d[q] for q in ("after", "after_src", "offset") if q in d}, "after": d.get("after", t0), "on_word": d[word]}, we0, f"overlay {k} sidepanel {what}")
+                return None if v is None else round(v - t0, 4)
+            items = []
+            for i, it in enumerate(ov.get("items", [])):
+                it = {"text": it} if isinstance(it, str) else dict(it); a = when(it, f"point {i + 1}"); b = when(it, f"point {i + 1} strike", "strike_on_word", "strike_at")
+                items.append({"text": it.get("text", ""), "tag": it.get("tag", ""), "at": None if a is None else max(0.0, a - 0.05), "strike": b})
+            note = ov.get("note"); note = {"text": [note]} if isinstance(note, str) else dict(note) if note else None
+            if note: a = when(note, "note"); note = {"text": note.get("text"), "label": note.get("label", ""), "at": a}
+            late = [x for x in [i["at"] for i in items] + [i["strike"] for i in items] + [(note or {}).get("at")] if x is not None and not -0.5 <= x <= D - w["mout"] / fps]
+            if late: print(f"WARN overlay {k} sidepanel: {len(late)} point(s) land while the panel is not up ({', '.join(f'{t0 + x:.2f}s' for x in late)}); move them or make the panel longer")
+            spec = {"width": W, "height": H, "fps": fps, "frames": nfr, "x": round(((W - SIDE_W) if w["side"] == "right" else 0) * board), "w": round(SIDE_W * board), "start": round(t_in * 0.8, 3), "off": round(D - w["mout"] / fps - 0.1, 4) if w["mout"] else None,
+                    "kicker": ov.get("kicker", ""), "title": ov.get("title", []), "hl": ov.get("hl", []), "items": items, "numbered": bool(ov.get("numbered")), "note": note,
+                    "style": {q: v for q, v in ov["style"].items() if q != "paper"}, "brand": BRAND}
+            _ff = [os.path.expanduser(str(spec["style"][q])) for q in ("title_file", "hand_file") if spec["style"].get(q)]
+            odir = os.path.join(ov_cache, h("ov", [spec, hashlib.sha1(open(os.path.join(SCRIPTS, "render_sidepanel.mjs"), "rb").read()).hexdigest()[:12], [fsig(x) for x in _ff]])); fdir = os.path.join(odir, "frames")
+            if not dry and done(odir): ov_cached += 1
+            elif not dry:
+                fresh(odir); os.makedirs(fdir); json.dump(spec, open(os.path.join(odir, "spec.json"), "w")); node([os.path.join(SCRIPTS, "render_sidepanel.mjs"), os.path.join(odir, "spec.json"), fdir])
+                if not os.path.exists(os.path.join(fdir, f"f{nfr:06d}.png")): sys.exit(f"sidepanel: frame {nfr} was not drawn")
+                mark(odir); ov_rendered += 1
+            idx = add_short(fdir, t0); short_clip(idx, f"ov{k}", t0, nfr); front.append(f"[ov{k}]")
+            front_info[f"[ov{k}]"] = {"k": k, "typ": typ, "fdir": fdir, "t0": t0, "nfr": nfr, "place": "full", "ov": ov}
+            print(f"overlay {k} sidepanel ({w['side']}) '{ov.get('kicker') or ' '.join(ov['title'] if isinstance(ov.get('title'), list) else [ov.get('title', '')])}' at {t0:.2f}s for {D:.2f}s" + (", points at " + ", ".join("with the panel" if i["at"] is None else f"{t0 + i['at']:.2f}s" for i in items) if items else ""))
+            if ov.get("sfx") and P.get("sfx", True): sfx_events.append((t0, ov["sfx"], ov.get("sfx_gain", sgain(ov["sfx"]))))
+            continue
         if typ == "pixel_list":   # Nov 30 2026: numbered list, lines mosaic-pixelated until the speaker starts each point (scripts/pixel_list.py)
             revs = []
             for j, rv in enumerate(ov.get("reveal", [])):
@@ -1079,6 +1188,7 @@ def main():
     cap_on = bool(cap.get("enabled", True) and P.get("words"))
     cap_size = cap.get("size", CFG["captions"]["size"]); cap_png = {**CFG["captions"]["png"], **cap.get("png", {})}
     cap_mv = cap.get("margin_v", "auto")
+    if cap_mv == "auto" and W > H: cap_mv = int(H * 0.075)      # a wide picture: along the bottom. framing.json's advice is for a tall one, and put the words across the mouth (Dec 23 2026)
     if cap_mv == "auto": cap_mv = framing["caption_margin_v"] if framing else int(H * 0.29)
     _bp = [float(x.rstrip("px") or 0) for x in str(cap_png.get("boxPad", "10px 18px")).split()] if cap_png.get("box") else [0]
     _bp_tb = (_bp[0], _bp[2]) if len(_bp) >= 3 else (_bp[0], _bp[0])   # CSS padding shorthand: top, (right), bottom
@@ -1242,8 +1352,8 @@ def main():
         import words_to_ass as _w2a; _w2a.MAX_CHARS = cap.get("max_chars", 16)
         color = cap.get("color", CFG["captions"]["color"]); margin_v = cap.get("margin_v", "auto"); font = cap.get("font", CFG["captions"]["font"]); size = cap.get("size", CFG["captions"]["size"])
         if margin_v == "auto":
-            margin_v = framing["caption_margin_v"] if framing else int(H * 0.29)
-            print(f"captions: margin_v {margin_v} ({framing['caption_position'] if framing else 'default, no framing.json'})")
+            margin_v = cap_mv
+            print(f"captions: margin_v {margin_v} ({'along the bottom of a wide picture' if W > H else framing['caption_position'] if framing else 'default, no framing.json'})")
         open(os.path.join(outdir, f"{stem}.captions.ass"), "w").write(build_ass(words_edited, W, H, mw, font, size, color=color, margin_v=margin_v, highlight=hl, upper=upper, lower=lower, cuts=cuts, gaps=caption_gaps))
         open(os.path.join(outdir, f"{stem}.captions.srt"), "w").write(build_srt(words_edited, mw))
         json.dump(words_edited, open(os.path.join(outdir, f"{stem}.words.edited.json"), "w"))

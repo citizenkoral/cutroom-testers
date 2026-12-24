@@ -10,7 +10,7 @@ PY="$HOME_DIR/runtime/python/bin/python3"
 cmd="${1:-status}"; [ $# -gt 0 ] && shift
 case "$cmd" in
   setup|update)
-    if [ "$cmd" = update ] && [ -f "$HOME_DIR/state.json" ]; then echo "Bringing this Mac up to $TITLE 0.3.8 (only what changed is fetched)."; fi
+    if [ "$cmd" = update ] && [ -f "$HOME_DIR/state.json" ]; then echo "Bringing this Mac up to $TITLE 0.3.9 (only what changed is fetched)."; fi
     exec /bin/sh "$PAYLOAD/tool/setup.sh" "$PAYLOAD" "$HOME_DIR" ;;
   remove)
     exec /bin/sh "$PAYLOAD/tool/remove.sh" "$PAYLOAD" "$HOME_DIR" "$@" ;;
@@ -20,7 +20,7 @@ case "$cmd" in
     [ $# -gt 0 ] || { echo "usage: $ID run <command...>"; exit 2; }
     exec "$@" ;;
   version|--version)
-    echo "$TITLE 0.3.8" ;;
+    echo "$TITLE 0.3.9" ;;
   *)
     [ -x "$PY" ] && [ -f "$HOME_DIR/state.json" ] || { echo "$TITLE is not set up on this Mac yet. Say \"set up the editor\" first."; exit 2; }
     exec "$PY" -I -B "$PAYLOAD/tool/tool.py" "$cmd" "$@" ;;

@@ -45,8 +45,8 @@ function setPageName(t) {
 /* ------------------------------------------------------------------ loading */
 async function loadEdits(fresh) {
   const j = await api('/api/edits' + (fresh ? '?fresh=1' : ''));
-  S.edits = j.edits; S.roots = j.roots; S.scanning = j.scanning; S.caps = j.caps || []; S.brands = j.brands || []; S.styles = j.styles || []; S.models = j.go_models || []; S.modelDefault = j.go_model || ''; S.olderDays = j.older_days || 7; S.home = j.home || null; S.lead = j.lead > 0 ? j.lead : 2; S.makes = j.makes || []; S.series = j.series || {}; S.viewDefault = j.view || 'full'; S.canGo = j.can_go !== false; setPageName(j.title); loadSeen(); setJob(j.job); setGo(j.go); setQueue(j.queue);
-  $('#pinbtn').hidden = !S.caps.includes('pins'); $('#newedit').hidden = !S.caps.includes('new'); $('#addfiles').hidden = !S.caps.includes('files'); $('#libbtn').hidden = $('#homelib').hidden = !S.caps.includes('library'); applyViewClass(); renderWelcome();
+  S.edits = j.edits; S.roots = j.roots; S.scanning = j.scanning; S.caps = j.caps || []; S.brands = j.brands || []; S.styles = j.styles || []; S.models = j.go_models || []; S.modelDefault = j.go_model || ''; S.olderDays = j.older_days || 7; S.home = j.home || null; S.lead = j.lead > 0 ? j.lead : 2; S.makes = j.makes || []; S.series = j.series || {}; S.projects = j.projects || []; S.viewDefault = j.view || 'full'; S.canGo = j.can_go !== false; setPageName(j.title); loadSeen(); setJob(j.job); setGo(j.go); setQueue(j.queue);
+  $('#pinbtn').hidden = !S.caps.includes('pins'); $('#newedit').hidden = !S.caps.includes('new'); $('#addfiles').hidden = !S.caps.includes('files'); $('#libbtn').hidden = $('#homelib').hidden = !S.caps.includes('library'); $('#projbtn').hidden = $('#homeproj').hidden = $('#wproj').hidden = !S.caps.includes('projects'); applyViewClass(); renderWelcome();
   renderSide();
   // still looking (a drive that is asleep, or macOS asking for permission): check again shortly
   clearTimeout(S.rescan);
@@ -270,8 +270,9 @@ function nameParts(name) {
   if ((m = name.match(/^(.+?)-(\d{1,3}[a-z]?)$/i))) return { key: m[1], no: m[2], item: '', slug: true };                                // "10k-proposal-lesson-03"
   return null;
 }
-const partsOf = e => (e._p !== undefined ? e._p : (e._p = nameParts(e.name)));
-const seriesHead = p => (S.series && S.series[p.key.toLowerCase()]) || (!p.slug ? p.key : /^[a-z]{1,4}$/i.test(p.key) ? p.key.toUpperCase() : pretty(p.key));
+// a video in a project goes by the project's name and its own title; its place in the project is its place in the list
+const partsOf = e => (e._p !== undefined ? e._p : (e._p = e.proj ? { key: 'project ' + e.proj.id, head: e.proj.name, item: e.proj.title, at: e.proj.order } : nameParts(e.name)));
+const seriesHead = p => p.head || (S.series && S.series[p.key.toLowerCase()]) || (!p.slug ? p.key : /^[a-z]{1,4}$/i.test(p.key) ? p.key.toUpperCase() : pretty(p.key));
 const nameOrder = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 function bySeries(list) {
   const P = new Map(list.map(e => [e, partsOf(e)])), count = {};
@@ -285,7 +286,7 @@ function bySeries(list) {
     const s = sets.get(k); s.rows.push({ e, p }); s.at = Math.max(s.at, e.mtime || 0); if (!s.head || p.slug) s.head = seriesHead(p);
   }
   const out = [...sets.values()].sort((a, b) => b.at - a.at);      // the project worked on most recently comes first
-  out.forEach(s => s.rows.sort((a, b) => nameOrder(a.e, b.e)));
+  out.forEach(s => s.rows.sort((a, b) => (a.p.at != null && b.p.at != null ? a.p.at - b.p.at : 0) || nameOrder(a.e, b.e)));
   return { sets: out, loose };
 }
 /* "new" marks a version this browser has not opened yet. The first time the page runs in a browser, anything rendered more
@@ -340,19 +341,24 @@ function renderSide() {
       fresh ? h('span', { class: 'gnew', title: 'Not opened yet in this browser', text: fresh + ' new' }) : null,
       h('span', { class: 'n', text: String(shown.length) })));
     if (closed) continue;
-    const { sets, loose } = key === 'new' ? { sets: [], loose: shown } : bySeries(shown);
+    const { sets, loose } = key === 'new' ? (() => {      // waiting footage keeps its names, except where a project gives it a place
+      const pj = shown.filter(e => e.proj), one = {}; for (const e of pj) (one[e.proj.id] = one[e.proj.id] || []).push(e);
+      return { sets: Object.values(one).map(es => ({ key: 'project ' + es[0].proj.id, head: es[0].proj.name, rows: es.sort((a, b) => a.proj.order - b.proj.order).map(e => ({ e, p: partsOf(e) })) })), loose: shown.filter(e => !e.proj) };
+    })() : bySeries(shown);
     const head = (sk, label, rows) => {      // a project heading inside the group; it closes and opens on its own
       const isShut = !f && !!shutS[sk], n = rows.filter(unseen).length;
       box.append(h('div', { class: 'series' + (isShut ? ' shut' : ''), title: label, onclick: ev => {
         ev.stopPropagation(); if (S.filter) return;
         const s = shutSeries(); if (s[sk]) delete s[sk]; else s[sk] = 1; localStorage.setItem('review.shutSeries', JSON.stringify(s)); renderSide();
-      } }, h('span', { class: 'car' }), h('span', { class: 'sn', text: label }), isShut && n ? h('span', { class: 'gnew', text: n + ' new' }) : null, h('span', { class: 'n', text: String(rows.length) })));
+      } }, h('span', { class: 'car' }), h('span', { class: 'sn', text: label }), isShut && n ? h('span', { class: 'gnew', text: n + ' new' }) : null,
+        rows[0].proj && sk.includes('/project ') ? h('span', { class: 'gact', text: 'Open', title: 'Its recordings, b-roll, music, photos and scripts', onclick: ev => { ev.stopPropagation(); openProject(rows[0].proj.id); } }) : null, h('span', { class: 'n', text: String(rows.length) })));
       return !isShut;
     };
     for (const s of sets) if (head(key + '/' + s.key, s.head, s.rows.map(r => r.e))) for (const r of s.rows) box.append(editRow(r.e, r.p, true));
     if (sets.length && loose.length) { if (head(key + '/~', 'Other', loose)) for (const e of loose) box.append(editRow(e, null, true)); }
     else for (const e of loose) box.append(editRow(e, null, false));
   }
+  for (const p of S.projects.filter(p => !p.videos && !f)) box.append(h('div', { class: 'series', title: p.name, onclick: () => openProject(p.id) }, h('span', { class: 'sn', text: p.name }), h('span', { class: 'gact', text: 'Open' })));      // a project with nothing to edit in it yet
   if (!box.children.length) box.append(h('div', { class: 'empty', text: S.edits.length ? 'Nothing matches that filter.' : S.scanning ? 'Looking for your edits…'
     : cap('new') ? 'Nothing here yet. Drag a video onto this page to start your first edit.' : 'No renders found.' }));
   box.scrollTop = y;
@@ -1530,9 +1536,9 @@ function showDrop(ev) {
   zn.querySelector('b').textContent = simple() ? 'New video' : 'New edit';
   return zone;
 }
-addEventListener('dragenter', ev => { if (!dragsFiles(ev)) return; ev.preventDefault(); if (libOpen()) return; dragN++; showDrop(ev); });
-addEventListener('dragover', ev => { if (dragsFiles(ev)) { ev.preventDefault(); if (libOpen()) { libZone(ev); ev.dataTransfer.dropEffect = 'copy'; return; } ev.dataTransfer.dropEffect = showDrop(ev) ? 'copy' : 'none'; } });
-addEventListener('dragleave', ev => { if (!dragsFiles(ev)) return; if (libOpen()) { if (!ev.relatedTarget) $$('.lshelf.hot').forEach(x => x.classList.remove('hot')); return; } dragN = Math.max(0, dragN - 1); if (!dragN) $('#drop').hidden = true; });
+addEventListener('dragenter', ev => { if (!dragsFiles(ev)) return; ev.preventDefault(); if (libOpen() || projOpen()) return; dragN++; showDrop(ev); });
+addEventListener('dragover', ev => { if (dragsFiles(ev)) { ev.preventDefault(); if (libOpen() || projOpen()) { libZone(ev); ev.dataTransfer.dropEffect = 'copy'; return; } ev.dataTransfer.dropEffect = showDrop(ev) ? 'copy' : 'none'; } });
+addEventListener('dragleave', ev => { if (!dragsFiles(ev)) return; if (libOpen() || projOpen()) { if (!ev.relatedTarget) $$('.lshelf.hot').forEach(x => x.classList.remove('hot')); return; } dragN = Math.max(0, dragN - 1); if (!dragN) $('#drop').hidden = true; });
 addEventListener('drop', ev => {
   if (!dragsFiles(ev)) return;
   ev.preventDefault(); dragN = 0;      // never let the browser open the file in place of the page
@@ -1540,20 +1546,43 @@ addEventListener('drop', ev => {
     const s = libZone(ev); $$('.lshelf.hot').forEach(x => x.classList.remove('hot')); $('#drop').hidden = true;
     return libAdd([...ev.dataTransfer.files], s);
   }
-  const zone = showDrop(ev), files = [...ev.dataTransfer.files]; $('#drop').hidden = true;
+  if (projOpen()) {      // a project is open: every drop is for it, sorted by the page unless it lands on a shelf
+    const s = libZone(ev); $$('.lshelf.hot').forEach(x => x.classList.remove('hot')); $('#drop').hidden = true;
+    return droppedItems(ev).then(fs => projAdd(PROJ.data.id, fs, s));
+  }
+  const zone = showDrop(ev), files = [...ev.dataTransfer.files], all = droppedItems(ev); $('#drop').hidden = true;
   if (zone === 'add') {      // dropped right on one of the editor's questions: the files are the answer to it
     const el = document.elementsFromPoint(ev.clientX, ev.clientY).find(x => x.classList && x.classList.contains('ask') && !x.classList.contains('done'));
     return attachFiles(files, el ? askOf(el.dataset.id) : null);
   }
   if (!S.caps.includes('new')) return toast('Restart the review page to turn on New edit.');
   if (up) return toast('A copy is already running.');
-  newEdit(files);
+  all.then(newEdit);
 });
 $('#newedit').onclick = () => $('#pick').click();
 $('#pick').onchange = ev => { const fs = [...ev.target.files]; ev.target.value = ''; newEdit(fs); };
+/* What was dropped, folders opened up: files, each knowing the folder it came from ("Course/B-roll"), so a folder the person
+   already named is believed. The entries have to be taken while the drop is still happening; reading them can wait. */
+function droppedItems(ev) {
+  const its = [...(ev.dataTransfer.items || [])].filter(i => i.kind === 'file').map(i => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)), flat = [...ev.dataTransfer.files];
+  if (!its.some(x => x && x.isDirectory)) return Promise.resolve(flat);
+  const out = [], file = (x, dir) => new Promise(res => x.file(f => { if (!f.name.startsWith('.')) { f.dir = dir; out.push(f); } res(); }, () => res()));
+  const walk = async (x, dir) => {
+    if (!x || x.name.startsWith('.')) return;
+    if (x.isFile) return file(x, dir);
+    const r = x.createReader(), here = dir ? dir + '/' + x.name : x.name;
+    for (;;) { const some = await new Promise(res => r.readEntries(res, () => res([]))); if (!some.length) break; for (const y of some) await walk(y, here); }
+  };
+  return (async () => { for (const x of its) await walk(x, ''); out.top = its.filter(x => x && x.isDirectory).map(x => x.name)[0] || ''; return out; })();
+}
 function newEdit(files) {
   if (up) return toast('A copy is already running.');
-  files = files.filter(f => f && f.name); if (!files.length) return;
+  const top = files.top || '';
+  files = files.filter(f => f && f.name && (f.dir == null || PROJ_TAKES.test(f.name))); if (!files.length) return toast(top ? `Nothing in ${top} is a file this page takes.` : 'No files there.');
+  if (cap('projects') && (files.length > 1 || files.some(f => f.dir || !FOOTAGE.test(f.name)))) return manyFiles(files, top);
+  oneVideo(files);
+}
+function oneVideo(files) {
   const bad = files.find(f => !FOOTAGE.test(f.name));
   if (bad) return toast(`${bad.name} is not a video or sound file.` + (!bad.type ? ' Drop the files themselves, not a folder.' : ''));
   const total = files.reduce((a, f) => a + f.size, 0), hm = S.home || {}, short = hm.free != null && total + 1e9 > hm.free;
@@ -1639,9 +1668,138 @@ function setQueue(q) {
     if (S.T.footage && S.tab === 'notes' && document.activeElement !== $('#brief')) renderTabBody();
   }
 }
+/* Several files at once are usually several videos (a course recorded in one day), sometimes the parts of one. The page asks. */
+function manyFiles(files, top) {
+  const plain = files.every(f => FOOTAGE.test(f.name)), total = files.reduce((a, f) => a + f.size, 0), hm = S.home || {}, short = hm.free != null && total + 1e9 > hm.free;
+  const one = () => { closeModal(); oneVideo(files); }, body = h('div'), pick = h('select', { class: 'psel' }), nameIn = h('input', { type: 'text', value: top, placeholder: 'My course', spellcheck: 'false' });
+  const go = h('button', { class: 'primary', text: 'Copy and sort', disabled: !hm.ok || short });
+  for (const [v, t] of [['', 'A new project']].concat(S.projects.map(p => [p.id, p.name]))) pick.append(h('option', { value: v, text: t }));
+  const nameRow = h('label', { class: 'mrow' }, h('span', { text: 'Name' }), nameIn), draw = () => { nameRow.hidden = !!pick.value; };
+  pick.onchange = draw;
+  go.onclick = async () => {
+    let id = pick.value;
+    if (!id) {
+      if (!nameIn.value.trim()) { nameIn.focus(); return toast('Give the project a name first.'); }
+      try { id = (await api('/api/project', { op: 'new', name: nameIn.value.trim() })).id; } catch (err) { return toast(err.message); }
+    }
+    closeModal(); await openProject(id); projAdd(id, files);
+  };
+  nameIn.onkeydown = ev => { if (ev.key === 'Enter' && !go.disabled) { ev.preventDefault(); go.click(); } };
+  const show = files.slice(0, 60);
+  body.append(...[h('div', { class: 'mnote', text: 'Each recording becomes a video of its own. B-roll, music, photos and scripts are sorted for you and used in all of them.' }),
+    S.projects.length ? h('label', { class: 'mrow' }, h('span', { text: 'Put them in' }), pick) : null, nameRow,
+    h('div', { class: 'mfiles' }, show.map(f => h('div', {}, h('span', { text: (f.dir ? f.dir + '/' : '') + f.name }), h('b', { text: gb(f.size) }))), files.length > 60 ? h('div', {}, h('span', { text: `and ${files.length - 60} more` })) : null),
+    h('div', { class: 'mnote' + (!hm.ok || short ? ' bad' : ''), text: !hm.ok ? 'The Edits folder is not there. Check that its drive is connected, then press Refresh.' : short ? `Not enough room in ${hm.show}: this needs ${gb(total)} and there is ${gb(hm.free)} free.`
+      : `${files.length} files, ${gb(total)}. Copied into ${hm.show}; your originals are not changed.` })].filter(Boolean));
+  modal(h('div', { class: 'mt', text: 'Put these in a project' }), body,
+    h('div', { class: 'macts' }, plain ? h('button', { text: 'They are parts of one video', title: 'Makes a single edit from all of these recordings', onclick: one }) : null, h('button', { text: 'Cancel', onclick: closeModal }), go));
+  draw(); if (!pick.value) { nameIn.focus(); nameIn.select(); }
+}
+/* ------------------------------------------------------------------ projects */
+// One folder for a whole course, series or campaign. Everything goes in at once; the page listens to each recording and
+// puts it on a shelf: talking is a video, a silent clip is b-roll, sound with no words is music. Any file can be moved,
+// and one the person moved stays where they put it.
+const PROJ_TAKES = /\.(jpe?g|png|hei[cf]|gif|webp|tiff?|bmp|svg|pdf|psd|ai|eps|txt|md|rtf|docx|srt|vtt|ttf|otf|mp4|mov|m4v|mxf|mts|m2ts|avi|mkv|webm|wav|mp3|m4a|aac|aiff?)$/i;
+const PROJ = { data: null, up: null, peek: null, shelf: null, t: null };
+const projOpen = () => !!$('#modal .mbox.proj');
+async function openProject(id) {
+  try { PROJ.data = await api('/api/project?id=' + enc(id)); } catch (err) { return toast(err.message); }
+  PROJ.peek = null; drawProject(); pollProject();
+}
+function pollProject() {      // while files are still being listened to, the shelves fill in by themselves
+  clearTimeout(PROJ.t); if (!projOpen() || !PROJ.data) return;
+  if (!PROJ.data.sorting && !PROJ.up) return;
+  PROJ.t = setTimeout(async () => {
+    if (!projOpen()) return;
+    try { const j = await api('/api/project?id=' + enc(PROJ.data.id)); if (projOpen() && j.id === PROJ.data.id) { const was = PROJ.data.sorting; PROJ.data = j; drawProject(); if (was && !j.sorting) loadEdits(true); } } catch (err) { /* the next look will do */ }
+    pollProject();
+  }, 1200);
+}
+function newProject() {
+  const nameIn = h('input', { type: 'text', placeholder: 'My course', spellcheck: 'false' }), go = h('button', { class: 'primary', text: 'Make the project' });
+  go.onclick = async () => {
+    if (!nameIn.value.trim()) { nameIn.focus(); return toast('Give the project a name first.'); }
+    try { const j = await api('/api/project', { op: 'new', name: nameIn.value.trim() }); await loadEdits(true); closeModal(); openProject(j.id); } catch (err) { toast(err.message); }
+  };
+  nameIn.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); go.click(); } };
+  modal(h('div', { class: 'mt', text: 'New project' }), h('div', { class: 'mnote', text: 'One place for a course, a series or a campaign: all its recordings, with the b-roll, music, photos and scripts that go with them.' }),
+    h('label', { class: 'mrow' }, h('span', { text: 'Name' }), nameIn), h('div', { class: 'macts' }, h('button', { text: 'Cancel', onclick: closeModal }), go));
+  nameIn.focus();
+}
+const projOp = (body, said) => api('/api/project', { id: PROJ.data.id, ...body }).then(j => { if (j.shelves) { PROJ.data = j; drawProject(); pollProject(); loadEdits(true); } if (said) toast(said); return j; }).catch(err => toast(err.message));
+async function projAdd(id, files, shelf) {
+  if (up || PROJ.up) return toast('Files are still copying. Add more when they finish.');
+  const ok = files.filter(f => f && f.name && PROJ_TAKES.test(f.name)), left = files.length - ok.length;
+  if (!ok.length) return toast('None of those is a kind of file a project takes. It takes video, sound, pictures and documents.');
+  const ext = n => (n.match(/\.[^.]+$/) || [''])[0].toLowerCase(), list = ok.map((f, i) => ({ f, as: `f${i}${ext(f.name)}` })), total = ok.reduce((a, f) => a + f.size, 0) || 1; let j, done = 0;
+  try { j = await api('/api/project', { op: 'add', id, files: list.map(x => ({ name: x.f.name, as: x.as, size: x.f.size, folder: x.f.dir || '', shelf: shelf || '' })) }); } catch (err) { return toast(err.message); }
+  up = { to: j.to, xhr: null, stop: false }; PROJ.up = { name: ok[0].name, pct: 0, i: 1, n: ok.length }; projStat(); let n = 0, why = '';
+  try {
+    for (const x of list) {
+      n++; Object.assign(PROJ.up, { name: x.f.name, i: n }); projStat();
+      await new Promise((res, rej) => {
+        const q = new XMLHttpRequest(); up.xhr = q;
+        q.open('PUT', `/api/upload?to=${j.to}&name=${enc(x.as)}`); q.setRequestHeader('X-Review', '1'); q.setRequestHeader('Content-Type', 'application/octet-stream');
+        q.upload.onprogress = ev => { PROJ.up.pct = Math.round((done + ev.loaded) / total * 100); projStat(); };
+        q.onload = () => { if (q.status === 200) return res(); let m = 'The copy failed.'; try { m = JSON.parse(q.responseText).error || m; } catch (e) { /* keep the plain message */ } rej(new Error(m)); };
+        q.onerror = () => rej(new Error('The copy was interrupted.')); q.onabort = () => rej(new Error('Stopped.')); q.send(x.f);
+      });
+      done += x.f.size; if (projOpen()) api('/api/project?id=' + enc(id)).then(d => { if (projOpen() && PROJ.data.id === d.id) { PROJ.data = d; drawProject(); } }).catch(() => {});
+    }
+  } catch (err) { why = err.message; await api('/api/new/cancel', { to: j.to }).catch(() => {}); }
+  up = null; PROJ.up = null; await loadEdits(true);
+  if (projOpen() && PROJ.data.id === id) { try { PROJ.data = await api('/api/project?id=' + enc(id)); } catch (err) { /* shown as it was */ } drawProject(); pollProject(); }
+  toast(why ? `${why} ${n - 1 ? `${n - 1} of ${ok.length} files had arrived and are kept.` : 'Nothing had arrived yet.'}` : `${ok.length} ${ok.length === 1 ? 'file is' : 'files are'} in.` + (left ? ` ${left} left out: not a kind of file this page takes.` : ''));
+}
+function projStat() {
+  const el = $('#projstat'); if (!el || !PROJ.data) return; el.innerHTML = '';
+  if (PROJ.up) el.append(`Copying ${PROJ.up.i} of ${PROJ.up.n}: ${clip(PROJ.up.name, 40)}  ${PROJ.up.pct}%  `, lk('Stop', 'Stop copying. What has already arrived stays.', () => { if (up && up.xhr) up.xhr.abort(); }));
+  else if (PROJ.data.sorting) el.append(`Listening to ${PROJ.data.sorting} ${PROJ.data.sorting === 1 ? 'file' : 'files'} to sort ${PROJ.data.sorting === 1 ? 'it' : 'them'}. You can keep working.`);
+  else if (!PROJ.data.can_listen) el.append('This computer cannot listen to recordings yet, so every video went to Videos. Move the ones that are b-roll.');
+  else el.append(PROJ.data.count ? 'Sorted by what is in each file. If one is in the wrong place, move it.' : 'Drop everything here at once: recordings, b-roll, music, photos, scripts. Whole folders are fine too.');
+  el.hidden = false; const go = $('#projgo'); if (go) go.disabled = !!PROJ.up || !!PROJ.data.sorting || !projReady().length;
+}
+const projReady = () => (PROJ.data ? PROJ.data.shelves[0].files.filter(f => !f.made && !queued({ id: f.edit }) && !working({ id: f.edit })) : []);
+function projRow(s, f) {
+  const vid = s.id === 'videos', open = PROJ.peek === f.key, pic = f.kind === 'image' && !/\.(tiff?|svg|psd|ai|eps)$/i.test(f.name), can = pic || f.kind === 'video' || f.kind === 'audio';
+  const face = pic ? h('img', { src: f.url, alt: '', loading: 'lazy', onerror: ev => ev.target.replaceWith(document.createTextNode('photo')) }) : vid ? h('img', { src: `/api/thumb?edit=${f.edit}`, alt: '', loading: 'lazy', onerror: ev => ev.target.replaceWith(document.createTextNode('video')) })
+    : f.kind === 'video' ? 'video' : f.kind === 'audio' ? 'sound' : (f.name.split('.').pop() || 'file').toLowerCase();
+  const names = Object.fromEntries(PROJ.data.shelves.map(x => [x.id, x.name])), mv = f.can.length ? h('select', { class: 'pmove', title: 'Put this file on another shelf', onchange: ev => projOp({ op: 'move', key: f.key, shelf: ev.target.value }) }, h('option', { value: '', text: 'Move to', selected: true, disabled: true }), f.can.map(x => h('option', { value: x, text: names[x] }))) : h('span', { class: 'pmove' });
+  const e = vid ? S.edits.find(x => x.id === f.edit) : null, stand = !vid ? '' : f.made ? 'Ready to watch' : e && working(e) ? 'Being cut now' : e && queued(e) ? 'Waiting its turn' : f.short ? `${long(f.dur)}, left out` : f.dur ? long(f.dur) : '';
+  const field = vid ? 'title' : 'note';
+  return [h('div', { class: 'lrow prw' },
+    h('span', { class: 'lth' + (can ? ' can' : ''), title: can ? (open ? 'Close it' : f.kind === 'image' ? 'Look at it' : 'Play it') : 'This kind of file opens in its own app.', onclick: can ? () => { PROJ.peek = open ? null : f.key; drawProject(); } : null }, face),
+    h('span', { class: 'lfn', title: f.name }, h('span', { text: f.name }), h('i', { text: stand || (f.size < 1e6 ? Math.max(1, Math.round(f.size / 1e3)) + ' KB' : gb(f.size)) }), vid && f.heard ? h('em', { text: '\u201C' + clip(f.heard, 90) + '\u201D' }) : null),
+    h('input', { class: 'lnote', type: 'text', value: f[field] || '', placeholder: vid ? 'Give it a title' : 'What it is, or when to use it', spellcheck: 'false', autocomplete: 'off', maxlength: vid ? '120' : '300', data: { key: f.key },
+      onkeydown: ev => { if (ev.key === 'Enter') ev.target.blur(); }, onchange: ev => projOp({ op: field, key: f.key, text: ev.target.value }) }),
+    mv, f.made || (e && working(e)) ? h('span') : h('span', { class: 'lrm', text: '✕', title: 'Take this out of the project. It goes to the Trash.', onclick: () => projOp({ op: 'remove', key: f.key }, `${clip(f.name, 40)} is in the Trash.`) })),
+  open ? h('div', { class: 'lpeek' }, f.kind === 'image' ? h('img', { src: f.url, alt: f.name }) : f.kind === 'video' ? h('video', { src: f.url, controls: true, playsinline: true, autoplay: true }) : h('audio', { src: f.url, controls: true, autoplay: true })) : null];
+}
+function drawProject() {
+  const P = PROJ.data; if (!P) return;
+  const was = $('#modal .mbox.proj .lbody'), top = was ? was.scrollTop : 0, a = document.activeElement;
+  if (projOpen() && a && $('#modal').contains(a) && (a.id === 'pbrief' || a.id === 'pname' || a.tagName === 'SELECT' || a.classList.contains('lnote'))) { projStat(); return; }      // never redraw under someone's typing: the next look catches up
+  if (projOpen() && PROJ.peek && $('#modal .lpeek video, #modal .lpeek audio') && PROJ.playing === PROJ.peek) { projStat(); return; }
+  PROJ.playing = PROJ.peek; V.pause();
+  const sel = (id, label, list, cur) => list.length ? h('label', { class: 'prule' }, h('span', { text: label }), h('select', { class: 'psel', onchange: ev => projOp({ op: 'set', [id]: ev.target.value }) }, h('option', { value: '', text: id === 'brand' && list.length === 1 ? list[0].name : 'None picked' }), id === 'brand' && list.length === 1 ? null : list.map(x => h('option', { value: x.id, text: x.name, selected: x.id === cur })))) : null;
+  const shelves = P.shelves.map(s => h('div', { class: 'lshelf', data: { shelf: s.id } },
+    h('div', { class: 'lhead' }, h('span', { class: 'ln', text: s.name }), h('span', { class: 'lc', text: s.files.length ? String(s.files.length) : '' }), h('span', { class: 'lhint', text: s.hint }),
+      h('button', { type: 'button', text: 'Add', title: `Choose files to put in ${s.name}`, onclick: () => { PROJ.shelf = s.id; $('#pickproj').click(); } })),
+    s.files.length ? s.files.map(f => projRow(s, f)) : h('div', { class: 'lempty', text: 'Nothing here yet.' })));
+  const n = projReady().filter(f => !f.short).length;
+  modal(h('div', { class: 'lib-head' }, h('input', { id: 'pname', class: 'pname', type: 'text', value: P.name, title: 'The project\u2019s name. Click to change it.', spellcheck: 'false', maxlength: '80', onkeydown: ev => { if (ev.key === 'Enter') ev.target.blur(); }, onchange: ev => projOp({ op: 'set', name: ev.target.value }) })),
+    h('div', { id: 'projstat', class: 'mnote' }),
+    h('textarea', { id: 'pbrief', rows: '2', maxlength: '2000', placeholder: 'What should your editor know for every video in this project? Who it is for, what to keep, what to leave out.', text: P.brief, onchange: ev => projOp({ op: 'set', brief: ev.target.value }) }),
+    cap('styles') || cap('brands') ? h('div', { class: 'prules' }, sel('style', 'Style', S.styles || [], P.style), sel('brand', 'Brand', S.brands || [], P.brand)) : null,
+    h('div', { class: 'lbody' }, shelves),
+    h('div', { class: 'macts' }, h('button', { type: 'button', text: 'Show the folder', title: P.show, onclick: () => api('/api/project', { op: 'reveal', id: P.id }).catch(err => toast(err.message)) }),
+      h('button', { type: 'button', text: 'Add files', onclick: () => { PROJ.shelf = null; $('#pickproj').click(); } }), h('button', { type: 'button', text: 'Done', onclick: () => { closeModal(); PROJ.playing = null; } }),
+      cap('queue') ? h('button', { id: 'projgo', class: 'primary', type: 'button', text: n ? `Edit ${n === 1 ? 'this video' : `these ${n} videos`}` : 'Edit the videos', onclick: () => { closeModal(); PROJ.playing = null; loadEdits(true).then(() => startAll(P.id)); } }) : null));
+  $('#modal .mbox').classList.add('lib', 'proj'); $('#modal .lbody').scrollTop = top; projStat();
+}
 // Start all: every piece of footage that is waiting, ticked (a clip under 15 seconds starts unticked: usually a false start)
-function startAll() {
-  const list = S.edits.filter(e => e.kind === 'new' && !working(e) && !queued(e)).sort(byName);
+function startAll(pid) {      // a project's own Start takes only its videos, in the project's order
+  const list = S.edits.filter(e => e.kind === 'new' && !working(e) && !queued(e) && (!pid || (e.proj && e.proj.id === pid))).sort((a, b) => (a.proj && b.proj && a.proj.id === b.proj.id ? a.proj.order - b.proj.order : byName(a, b)));
   if (!list.length) return toast('No footage is waiting.');
   const on = new Map(list.map(e => [e.id, !(e.clip && e.clip.dur > 0 && e.clip.dur < 15)]));
   const picked = () => list.filter(e => on.get(e.id));
@@ -1666,10 +1824,10 @@ function startAll() {
       toast(j.added > 1 ? `Started. ${j.added} edits, one after another.` : j.added ? 'Started.' : 'Those were already in line.');
     } catch (err) { go.disabled = false; toast(err.message); }
   };
-  modal(h('div', { class: 'mt', text: 'Start all new footage' }),
+  modal(h('div', { class: 'mt', text: pid && list[0].proj ? 'Edit the videos in ' + list[0].proj.name : 'Start all new footage' }),
     h('div', { class: 'mfiles qrows' }, list.map(e => h('label', {},
       h('input', { type: 'checkbox', checked: on.get(e.id), onchange: ev => { on.set(e.id, ev.target.checked); draw(); } }),
-      h('span', { text: e.name, title: e.name }), h('b', { text: clipText(e) })))),
+      h('span', { text: e.proj ? e.proj.title : e.name, title: e.proj && e.proj.heard ? e.proj.heard : e.name }), h('b', { text: clipText(e) })))),
     seg, ta, hint,
     h('div', { class: 'macts' }, h('button', { text: 'Cancel', onclick: closeModal }), go));
   draw();
@@ -1831,6 +1989,8 @@ function moreMenu(btn) {
   addEventListener('mousedown', menuAway, true);
 }
 $('#morebtn').onclick = ev => moreMenu(ev.currentTarget);
+$('#picklook').onchange = ev => { const x = ev.target.files[0]; ev.target.value = ''; if (x) receiveLook(x); };
+$('#pickproj').onchange = ev => { const fs = [...ev.target.files]; ev.target.value = ''; if (PROJ.data) projAdd(PROJ.data.id, fs, PROJ.shelf); };
 $('#pickfiles').onchange = ev => { const fs = [...ev.target.files]; ev.target.value = ''; attachFiles(fs, S.answering ? askOf(S.answering) : null); };
 
 /* ------------------------------------------------------------------ the library */
@@ -2038,7 +2198,7 @@ function styleFor(e) {
 // A style is a named recipe for one place a video goes: its shape, how the captions look, the fonts it may and may never
 // use, its music, and any other rules. The brand sheet says what is true everywhere; a style says which of it this
 // kind of video uses. The form shares the brand sheet's working copy and Save / Undo row (one of the two is open at a time).
-const blankStyle = () => ({ id: '', name: '', brand: '', shape: '', fonts_only: [], fonts_never: [], length: '', captions: '', music: '', rules: '' });
+const blankStyle = () => ({ id: '', name: '', brand: '', shape: '', fonts_only: [], fonts_never: [], length: '', captions: '', music: '', rules: '', look: '', own: {} });
 const stylesNow = () => (LIB.data && LIB.data.styles) || [];
 function styleForm() {
   if (!LIB.form) { const st = stylesNow().find(x => x.id === LIB.sid) || stylesNow()[0]; LIB.sid = st ? st.id : ''; LIB.form = JSON.parse(JSON.stringify(st || blankStyle())); LIB.dirty = false; }
@@ -2061,6 +2221,12 @@ async function removeStyle() {
   try { LIB.data = await api('/api/style', { op: 'remove', id: LIB.sid }); LIB.sid = ''; LIB.form = null; LIB.dirty = false; LIB.confirm = false; syncStyles(); drawLibrary(); toast('Removed.'); }
   catch (err) { toast(err.message); }
 }
+const PAPERS = { kraft: 'Brown paper', 'legal-pad': 'Yellow legal pad', 'black-grid': 'Black grid', 'blue-graph': 'Blue graph paper' };
+async function receiveLook(file) {
+  if (LIB.dirty) return toast('Save or undo your changes first.');
+  let j; try { if (file.size > 200000) throw 0; j = JSON.parse(await file.text()); } catch (e) { return toast('That file is not a look made by this page.'); }
+  try { const r = await api('/api/style', { op: 'receive', file: j }); LIB.data = r; LIB.sid = r.saved; LIB.form = null; LIB.said = 'Added.'; syncStyles(); drawLibrary(); } catch (err) { toast(err.message); }
+}
 function libStyleBody(L) {
   const ss = stylesNow(), bs = brandsNow(), f = styleForm();
   const row = (label, ...kids) => h('div', { class: 'brow' }, h('span', { class: 'bl', text: label }), h('div', { class: 'bf' }, kids));
@@ -2069,6 +2235,11 @@ function libStyleBody(L) {
     oninput: ev => { f[k] = ev.target.value.split(/[,;]+/).map(x => x.trim()).filter(Boolean); brandTouched(); } });
   const area = (k, ph) => h('textarea', { rows: '2', placeholder: ph, oninput: ev => { f[k] = ev.target.value; brandTouched(); } }, f[k] || '');
   const seg = (k, opts) => h('div', { class: 'seg' }, opts.map(([v, t]) => h('button', { type: 'button', class: (f[k] || '') === v ? 'on' : '', text: t, onclick: () => { if ((f[k] || '') === v) return; f[k] = v; brandTouched(); drawLibrary(); } })));
+  const looks = L.looks || [], lk0 = looks.find(x => x.id === f.look) || null; f.own = f.own || {};
+  const shelf = id => ((L.shelves || []).find(x => x.id === id) || { files: [] }).files, own = (label, kid) => h('label', {}, h('span', { text: label }), kid);
+  const pick = (k, opts) => h('select', { class: 'psel', onchange: ev => { f.own[k] = ev.target.value; brandTouched(); } }, opts.map(([v, t]) => h('option', { value: v, text: t, selected: (f.own[k] || '') === v })));
+  const face = (k, was) => h('input', { type: 'text', list: 'lookfaces', value: f.own[k] || '', placeholder: was, spellcheck: 'false', autocomplete: 'off', oninput: ev => { f.own[k] = ev.target.value; brandTouched(); } });
+  const files = shelf('brand').filter(x => x.path && /\.(ttf|otf)$/i.test(x.name));
   const fonts = f.brand ? ((bs.find(b => b.id === f.brand) || { fonts: [] }).fonts || []).map(x => x.name) : [...new Set(bs.flatMap(b => (b.fonts || []).map(x => x.name)))];
   return [
     h('div', { class: 'mnote', text: `A style is how one kind of video is made: an Instagram reel, a YouTube video, a course lesson. ${Ed()} follows it on every video you pick it for: open the video, press More, then Style.` }),
@@ -2076,6 +2247,13 @@ function libStyleBody(L) {
       ss.length ? h('div', { class: 'bpickrow' }, h('div', { class: 'seg' }, ss.map(x => h('button', { type: 'button', class: x.id === f.id ? 'on' : '', text: clip(x.name, 22), onclick: () => showStyle(x.id) })),
         !f.id ? h('button', { type: 'button', class: 'on', text: 'New style' }) : null), f.id ? lk('Add another style', 'One more kind of video', () => showStyle('', true)) : null) : null,
       row('Name', inp('name', 'For example: Instagram reel', 'bname')),
+      looks.length ? row('Look', h('div', { class: 'looks' }, looks.map(x => h('button', { type: 'button', class: 'look' + (f.look === x.id ? ' on' : ''), title: `${x.about}\nGood for: ${x.good_for}`, onclick: () => { f.look = f.look === x.id ? '' : x.id; f.own = {}; if (f.look && !f.name.trim()) f.name = 'My ' + x.name.toLowerCase(); brandTouched(); drawLibrary(); } },
+        x.pic ? h('img', { src: x.pic, alt: '' }) : null, h('b', { text: x.name }), h('span', { text: x.about })))),
+        lk0 ? h('div', { class: 'lookown' }, own('Your color', h('span', { class: 'lcol' }, h('input', { type: 'color', value: f.own.accent || lk0.accent, oninput: ev => { f.own.accent = ev.target.value.toUpperCase(); brandTouched(); ev.target.nextSibling.textContent = f.own.accent; } }), h('i', { text: f.own.accent || lk0.accent }))),
+          own('Paper', pick('paper', [['', PAPERS[lk0.paper] ? 'As it comes: ' + PAPERS[lk0.paper] : 'As it comes: solid color'], ...Object.entries(PAPERS).filter(([k]) => k !== lk0.paper)])),
+          own('Title font', face('title_font', lk0.title_font)), own('Handwriting', face('hand_font', lk0.hand_font)),
+          own('Name on the cards', h('input', { type: 'text', value: f.own.course || '', placeholder: 'Your course or show', maxlength: '80', spellcheck: 'false', oninput: ev => { f.own.course = ev.target.value; brandTouched(); } })),
+          own('Photo of you', pick('photo', [['', 'None'], ...shelf('photos').filter(x => x.path).map(x => [x.path, clip(x.name, 34)])]))) : h('div', { class: 'bdt', text: 'Pick one to start from, then make it yours. Or leave it and describe your own below.' })) : null,
       bs.length > 1 ? row('Brand', seg('brand', [['', 'Any brand'], ...bs.map(b => [b.id, clip(b.name, 18)])])) : null,
       row('Shape', seg('shape', [['', 'As filmed'], ['tall', 'Tall 9:16'], ['wide', 'Wide 16:9'], ['square', 'Square']])),
       row('Length', inp('length', 'For example: under 60 seconds. Leave empty for no rule.')),
@@ -2087,7 +2265,9 @@ function libStyleBody(L) {
       row('Other rules', area('rules', `Anything else ${ed()} should always or never do in this kind of video: pace, graphics, sound effects, how it opens and ends.`)),
       f.id ? h('div', { class: 'brow' }, h('span', { class: 'bl' }), h('div', { class: 'bf bend' }, LIB.confirm
         ? [h('span', { text: `Remove ${clip(f.name, 30)}? Videos set to it go back to no style.` }), h('button', { type: 'button', text: 'Remove', onclick: removeStyle }), h('button', { type: 'button', text: 'Keep', onclick: () => { LIB.confirm = false; drawLibrary(); } })]
-        : lk('Remove this style', 'Takes this style out of the library', () => { LIB.confirm = true; drawLibrary(); }))) : null),
+        : [lk('Remove this style', 'Takes this style out of the library', () => { LIB.confirm = true; drawLibrary(); }), lk('Save as a file to share', 'Anyone with this editor can add it to theirs. Your photo and font files are not in it.', () => { if (LIB.dirty) return toast('Save or undo your changes first.'); api('/api/style', { op: 'share', id: f.id }).then(j => toast('Saved. It is selected in Finder.' + (j.left.length ? ` Left out: ${j.left.join(' and ')}.` : ''))).catch(err => toast(err.message)); })])) : null,
+      h('div', { class: 'brow' }, h('span', { class: 'bl' }), h('div', { class: 'bf bend' }, lk('Add a look someone sent you', 'A file that ends in .look.json', () => $('#picklook').click()))),
+      h('datalist', { id: 'lookfaces' }, [...new Set([...fonts, 'Avenir Next', 'Avenir Next Condensed', 'Helvetica Neue', 'Georgia', 'Didot', 'Futura', 'Gill Sans', 'Marker Felt', 'Bradley Hand', 'Noteworthy', 'Chalkduster', 'Snell Roundhand'])].map(x => h('option', { value: x })), files.map(x => h('option', { value: x.path, label: x.name })))),
     h('div', { class: 'macts' }, h('span', { id: 'bstate', class: 'bstate' }),
       h('button', { id: 'bundo', type: 'button', text: 'Undo changes', hidden: true, onclick: () => { LIB.form = f.id ? null : blankStyle(); LIB.dirty = false; LIB.said = ''; drawLibrary(); } }),
       h('button', { id: 'bsave', type: 'button', text: 'Save', onclick: saveStyle }),
@@ -2121,7 +2301,7 @@ async function libAdd(files, shelf) {
   LIB.up = null;
   if (libOpen()) drawLibrary(); else if (added) toast(added > 1 ? `${added} files added to the library.` : 'Added to the library.');
 }
-$('#libbtn').onclick = openLibrary; $('#homelib').onclick = openLibrary;
+$('#libbtn').onclick = openLibrary; $('#homelib').onclick = openLibrary; $('#projbtn').onclick = $('#homeproj').onclick = $('#wnewproj').onclick = newProject;
 $('#picklib').onchange = ev => { const fs = [...ev.target.files], s = LIB.shelf; ev.target.value = ''; LIB.shelf = null; libAdd(fs, s); };
 
 /* ------------------------------------------------------------------ the guide */
@@ -2161,10 +2341,19 @@ function guideSections() {
       P('Drag a video or sound file onto the page from anywhere: Downloads, AirDrop, a camera card. Or press ', B(bNew), ' and choose it.'),
       UL(['The page asks for a name and copies the file into its own folder. The original stays where it was, untouched.'],
         ['Phone and camera files both work. If the page cannot show a camera file, it says so and still edits it.'],
-        ['Several files dropped together become one video with several clips.'],
+        cap('projects') ? ['Several files dropped together go into a project, one video per recording. If they are parts of one video, say so in the box that opens.'] : ['Several files dropped together become one video with several clips.'],
         [`Dropped more than one recording? Each waits under New footage until you start it. If ${ed()} is busy, the next one waits in line and starts by itself.`],
         ['Changed your mind before starting? ', B('Remove this footage'), ' moves the copy to the Trash.']),
       S.home && S.home.show ? P(h('span', { class: 'gdim', text: `Your videos are kept in ${S.home.show}` })) : null]],
+    ...(cap('projects') ? [['projects', 'Projects', () => [
+      P('A project is one place for a whole course, a series or a campaign. Drop everything in at once: the recordings, b-roll, music, photos and scripts. A whole folder is fine too.'),
+      H('It sorts itself'),
+      UL([B('Videos'), ': recordings with talking in them. Each one becomes a video of its own.'], [B('Voice recordings'), ': sound from a separate microphone.'], [B('B-roll'), ': video with no talking.'], [B('Music'), ': sound with no talking.'], [B('Photos and logos'), ' and ', B('Scripts and documents'), '.']),
+      P('To tell them apart, the page listens to about a minute of each file on this computer. If one lands in the wrong place, use ', B('Move to'), '. A file you move stays where you put it, and a folder you already named "B-roll" or "Music" is believed.'),
+      H('Then'),
+      UL(['Give each video a title if you like. Its first words are shown so you can tell which is which.'], ['Say once what is true for all of them, and pick a style for the whole project.'], ['Press ', B('Edit these videos'), '. They are made one after another. Come back later: the project shows how many are ready to watch.']),
+      P(`${Ed()} can use the b-roll, music, photos and scripts in every video of the project. The library is for things you use in more than one project.`),
+      P(h('span', { class: 'gdim', text: 'A project is an ordinary folder. Files you put in it in Finder are sorted too.' }))]]] : []),
     ['notes', 'Notes and changes', () => [
       P(`A note is how you talk to ${ed()}. Pause the video at the moment you mean, type, press Enter. Then press `, B(bGo), '.'),
       H('Notes that work'),
@@ -2202,6 +2391,9 @@ function guideSections() {
       P('For example: an ', B('Instagram reel'), ' style that is tall, uses your handwriting font for captions and has music, and a ', B('YouTube video'), ' style that is wide, never uses the handwriting font and has no music.'),
       H('What a style holds'),
       UL([B('Shape'), ': tall, wide, square, or as filmed.'], [B('Length'), ' and ', B('Captions'), ', in your own words.'], [B('Fonts'), ': a "Use only" list and a "Never use" list.'], [B('Music'), ' and ', B('Other rules'), '.'], [B('Brand'), ', if the style belongs to one of several brands.']),
+      ...(cap('looks') ? [H('Start from a look'),
+        P('A look is how everything is drawn: the paper, the colors, the lettering, the opening and closing cards, the side panels. Pick one of the ready-made looks, then make it yours with your own color, paper, fonts, photo and the name of your course or show.'),
+        P(B('Save as a file to share'), ' makes a file you can send to anyone who has this editor. ', B('Add a look someone sent you'), ' brings one in.')] : []),
       H('Using one'),
       P('Styles are the third tab of the library. To use one, open a video, press ', B('More'), ', then ', B('Style'), `. New footage has the same choice in its Start box, and remembers the style you picked last time for a recording of that shape.`),
       P(`${Ed()} follows the style on every version of that video and checks its own fonts against it before handing the video back. A video with no style picked follows none.`)]],
@@ -2321,6 +2513,7 @@ const soFar = sec => (sec < 50 ? 'just started' : Math.max(1, Math.round(sec / 6
 // page's own "2026-12-13-talk-about-pricing" reads "Talk about pricing". Camera names (IMG_3592) and "folder / file" stay.
 function niceName(e) {
   const p = partsOf(e); let m;
+  if (e.proj) return e.proj.title;
   if (p && p.slug) return seriesHead(p) + (S.series[p.key.toLowerCase()] ? ': ' : ' ') + p.no + (p.item ? ' ' + p.item : '');
   if (/\s[·/]\s/.test(e.name)) return e.name;
   if ((m = /^\d{4}-\d{2}-\d{2}-(.+)$/.exec(e.name))) return pretty(m[1]);
@@ -2406,8 +2599,25 @@ function thumbEl(e) {
   }
   return el;
 }
+/* which set a video belongs to: its project, or what its folder's name says ("2026-12-23-vss-1-2-build-a-studio" is lesson 1.2
+   of vss, "vss-01-five-reasons" is lesson 01 of the same set) */
+function setParts(e) {
+  if (e.proj) return partsOf(e);
+  const n = e.name.replace(/^\d{4}-\d{2}-\d{2}-/, ''), m = /^([a-z][a-z0-9]*)-(\d{1,2})-(\d{1,2})-(.+)$/i.exec(n);
+  if (m) return { key: m[1], no: m[2] + '.' + m[3], item: pretty(m[4]), slug: true, at: +m[2] * 100 + +m[3] };
+  const p = nameParts(n);
+  return p && p.slug ? { ...p, at: parseInt(p.no, 10) || 0 } : null;
+}
+function projHead(box, pj, rows, sk, count) {      // a project's heading: closes like any other, and opens the project itself
+  const shutS = shutSeries(), isShut = !S.filter && !!shutS[sk];
+  box.append(h('div', { class: 'hv-group pj' + (isShut ? ' shut' : ''), title: pj.name, onclick: () => {
+    if (!rows) return openProject(pj.id); if (S.filter) return; const s = shutSeries(); if (s[sk]) delete s[sk]; else s[sk] = 1; localStorage.setItem('review.shutSeries', JSON.stringify(s)); renderHome();
+  } }, h('span', { class: 'car' }), h('span', { text: pj.name }), h('span', { class: 'n', text: pj.sorting ? `Listening to ${pj.sorting} ${pj.sorting === 1 ? 'file' : 'files'}` : count }),
+    h('button', { type: 'button', text: 'Open project', title: 'Its recordings, b-roll, music, photos and scripts', onclick: ev => { ev.stopPropagation(); openProject(pj.id); } })));
+  return !isShut;
+}
 function homeRow(e, p) {
-  const n = nextStep(e);
+  const n = nextStep(e); if (e.kind === 'new' && e.proj && !e.proj.named && e.proj.heard) n.text += '  \u00B7  \u201C' + clip(e.proj.heard, 70) + '\u201D';      // "IMG_4821" says nothing; its first words do
   return h('div', { class: 'hv-row' + (n.tone ? ' ' + n.tone : ''), title: e.name, onclick: () => openFromHome(e, stateOf(e) === 'fix') }, thumbEl(e),
     h('div', { class: 'hv-x' },
       h('div', { class: 'hv-n' }, p && p.no && p.item ? h('span', { class: 'no', text: p.no }) : null, p ? p.item || p.no : niceName(e)),
@@ -2421,12 +2631,12 @@ function renderHome() {
   const f = norm(S.filter), shut = shutGroups(), shutS = shutSeries();
   const hay = e => { const p = partsOf(e); return norm(e.name + ' ' + niceName(e) + ' ' + (p ? seriesHead(p) : '')); };
   const all = S.edits.filter(e => !f || hay(e).includes(f));
-  const old = all.filter(e => stateOf(e) === 'old'), cur = all.filter(e => stateOf(e) !== 'old');
-  const head = (sk, label, rows) => {      // a project heading; it closes and opens on its own, and remembers
+  const old = all.filter(e => stateOf(e) === 'old' && !e.proj), cur = all.filter(e => stateOf(e) !== 'old');
+  const head = (sk, label, rows, count) => {      // a project heading; it closes and opens on its own, and remembers
     const isShut = !f && !!shutS[sk];
     box.append(h('div', { class: 'hv-group' + (isShut ? ' shut' : ''), title: label, onclick: () => {
       if (S.filter) return; const s = shutSeries(); if (s[sk]) delete s[sk]; else s[sk] = 1; localStorage.setItem('review.shutSeries', JSON.stringify(s)); renderHome();
-    } }, h('span', { class: 'car' }), h('span', { text: label }), h('span', { class: 'n', text: String(rows.length) })));
+    } }, h('span', { class: 'car' }), h('span', { text: label }), h('span', { class: 'n', text: count || String(rows.length) })));
     return !isShut;
   };
   const group = (list, gk) => {
@@ -2435,8 +2645,20 @@ function renderHome() {
     if (sets.length && loose.length) { if (head(gk + '/~', 'Other videos', loose)) for (const e of loose) box.append(homeRow(e, null)); }
     else for (const e of loose) box.append(homeRow(e, null));
   };
-  for (const e of cur.filter(x => x.kind === 'new')) box.append(homeRow(e, null));      // recordings waiting for their first edit come first
-  group(cur.filter(x => x.kind !== 'new'), 'home');
+  /* A project, or a course recorded in one go, sits together at the top in its own order, finished videos included, so "come back
+     and watch what is ready" is one list. A set known only by its file names goes back to its usual place once nothing in it waits. */
+  const inSet = new Set(), sets = new Map();
+  for (const e of all) { const p = setParts(e); if (p && (e.proj || cur.includes(e))) { const k = p.key.toLowerCase(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push({ e, p }); } }
+  const busy = rows => rows.some(r => r.e.kind === 'new' || stateOf(r.e) === 'review' || stateOf(r.e) === 'fix');
+  const list = [...sets].filter(([, rows]) => rows[0].e.proj || (rows.length > 1 && rows.some(r => r.e.kind === 'new'))).sort((a, b) => busy(b[1]) - busy(a[1]) || Math.max(...b[1].map(r => r.e.mtime)) - Math.max(...a[1].map(r => r.e.mtime)));
+  for (const p of S.projects.filter(p => !p.videos && !f)) projHead(box, p, null, 'home/project ' + p.id, 'Nothing to edit yet');      // a project with no recordings in it still has to be reachable
+  for (const [k, rows] of list) {
+    const ready = rows.filter(r => r.e.kind !== 'new').length, pj = rows[0].e.proj ? S.projects.find(p => p.id === rows[0].e.proj.id) : null, count = `${ready} of ${rows.length} ready to watch`;
+    rows.sort((a, b) => a.p.at - b.p.at || nameOrder(a.e, b.e)); rows.forEach(r => inSet.add(r.e));
+    if (pj ? projHead(box, pj, rows, 'home/' + k, count) : head('home/set/' + k, seriesHead(rows[0].p), rows, count)) for (const r of rows) box.append(homeRow(r.e, r.p));
+  }
+  for (const e of cur.filter(x => x.kind === 'new' && !inSet.has(x))) box.append(homeRow(e, null));      // other recordings waiting for their first edit come next
+  group(cur.filter(x => x.kind !== 'new' && !inSet.has(x)), 'home');
   if (old.length) {
     const closed = !f && !!shut.old;
     box.append(h('div', { class: 'hv-group old' + (closed ? ' shut' : ''), title: `Not looked at here, and nothing new in ${S.olderDays || 7} days`, onclick: () => {

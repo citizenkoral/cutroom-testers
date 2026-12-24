@@ -1,0 +1,145 @@
+{
+ "_about": "Ready-made looks. A plan names one with \"look\"; a person's own copy lives in their Library (styles.json) and wins over these. Every font here is one macOS already has. scripts/looks.py reads this.",
+ "looks": [
+  {
+   "id": "handmade",
+   "name": "Handmade",
+   "about": "Brown paper, a marker title, a highlighter and red strike-outs. Warm and personal.",
+   "good_for": "Courses, coaching, anything taught by a person",
+   "accent": "#EAC11E",
+   "paper": "kraft",
+   "title_font": "Marker Felt",
+   "hand_font": "Bradley Hand",
+   "label_font": "Avenir Next",
+   "sidepanel": {
+    "ink": "#1B1815",
+    "soft": "#3D3226",
+    "accent": "#1B1815",
+    "strike": "#E2452F",
+    "note": "#F5D552",
+    "title_case": "",
+    "mark": "accent"
+   },
+   "titlecards": {
+    "look": "paper",
+    "style": {
+     "paper_color": "#F1ECE2",
+     "ink": "#1B1815",
+     "soft": "#4A4239",
+     "strike": "#E2452F",
+     "note": "#F5D552"
+    }
+   },
+   "captions": {
+    "color": "#FFFFFF",
+    "font": "Marker Felt"
+   }
+  },
+  {
+   "id": "night-grid",
+   "name": "Night grid",
+   "about": "Dark drafting paper with white type and one bright color. Calm and focused.",
+   "good_for": "Lessons, talks and how-to videos",
+   "accent": "#25C7CF",
+   "paper": "black-grid",
+   "title_font": "Avenir Next",
+   "hand_font": "Bradley Hand",
+   "label_font": "Avenir Next",
+   "sidepanel": {
+    "ink": "#F6F4EE",
+    "soft": "#A9ADB2",
+    "accent": "accent",
+    "strike": "accent",
+    "note": "#F6F4EE",
+    "title_case": "",
+    "mark": "accent"
+   },
+   "titlecards": {
+    "look": "plain",
+    "style": {
+     "ground": "#1B1C1E",
+     "ink": "#F6F4EE",
+     "soft": "#A9ADB2",
+     "strike": "accent"
+    }
+   },
+   "captions": {
+    "color": "#FFFFFF",
+    "font": "Avenir Next"
+   }
+  },
+  {
+   "id": "daylight",
+   "name": "Daylight",
+   "about": "White graph paper with dark blue type. Bright, tidy and easy to read.",
+   "good_for": "Explainers, business and workplace videos",
+   "accent": "#1F5FBF",
+   "paper": "blue-graph",
+   "title_font": "Avenir Next",
+   "hand_font": "Noteworthy",
+   "label_font": "Avenir Next",
+   "sidepanel": {
+    "ink": "#14233B",
+    "soft": "#46566F",
+    "accent": "accent",
+    "strike": "#D9432F",
+    "note": "#FFE27A",
+    "title_case": "",
+    "mark": "#FFE27A"
+   },
+   "titlecards": {
+    "look": "plain",
+    "style": {
+     "ground": "#F3F1EA",
+     "ink": "#14233B",
+     "soft": "#46566F",
+     "on_accent": "#FFFFFF",
+     "strike": "#D9432F",
+     "mark": "#FFE27A"
+    }
+   },
+   "captions": {
+    "color": "#FFFFFF",
+    "font": "Avenir Next"
+   }
+  },
+  {
+   "id": "bold",
+   "name": "Bold",
+   "about": "One solid color, very large heavy type. Loud and quick to read on a phone.",
+   "good_for": "Launches, tips and short punchy videos",
+   "accent": "#FF5A36",
+   "paper": "",
+   "title_font": "Avenir Next Condensed",
+   "hand_font": "Marker Felt",
+   "label_font": "Avenir Next",
+   "sidepanel": {
+    "ground": "accent",
+    "ink": "#14110F",
+    "soft": "#14110F",
+    "accent": "#14110F",
+    "strike": "#FFFFFF",
+    "note": "#FFFFFF",
+    "title_case": "upper",
+    "mark": "#FFFFFF"
+   },
+   "titlecards": {
+    "look": "plain",
+    "style": {
+     "ground": "accent",
+     "ink": "#14110F",
+     "soft": "#14110F",
+     "accent": "#14110F",
+     "on_accent": "#FFFFFF",
+     "mark": "#FFFFFF",
+     "strike": "#FFFFFF"
+    }
+   },
+   "captions": {
+    "color": "#FFFFFF",
+    "font": "Avenir Next Condensed",
+    "upper": true
+   }
+  }
+ ]
+}

@@ -38,6 +38,9 @@ except Exception:
 RCFG = CFG.get("review", {}) if isinstance(CFG, dict) else {}
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quick as QK
+import projects as PJ
+if SCRIPTS not in sys.path: sys.path.append(SCRIPTS)
+import looks as LK
 VIDEO_EXT = (".mp4", ".mov", ".m4v"); MIN_PIECE = 0.25
 FOOTAGE_EXT = VIDEO_EXT + (".mxf", ".mts", ".m2ts", ".avi", ".mkv", ".webm", ".wav", ".mp3", ".m4a", ".aac", ".aif", ".aiff")   # what the drop zone takes
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".webp", ".tif", ".tiff", ".bmp")
@@ -591,6 +594,66 @@ def make_pack(e, r, stem, t=None, thumb_only=False, force=False):
     r["pack"] = {"dir": d, "stem": stem, "made": now_iso(), "video": mode, "video_at": video_at, "made_files": sorted(set(made))}
 
 
+# ---------------------------------------------------------------- projects (review/projects.py: the folders, the listening, the sorting)
+# A project is one folder for a whole course, series or campaign. Its Videos each become an edit of their own; everything
+# else in it is there for all of them. Files are dropped on the page in one go and sorted by the page.
+def project_dirs():
+    """every project folder in the folders this page looks in"""
+    out = []
+    for r in dict.fromkeys([home_dir()] + [os.path.expanduser(x) for x in STATE["roots"]]):
+        if not r or not os.path.isdir(r): continue
+        try: names = sorted(os.listdir(r))
+        except OSError: continue
+        for n in names:
+            d = os.path.join(r, n)
+            if not n.startswith((".", "_")) and os.path.isfile(os.path.join(d, PJ.MARK)) and PJ.is_project(d) and d not in out: out.append(d)
+    return out
+
+def project_dir(i):
+    d = next((x for x in project_dirs() if PJ.pid(x) == str(i or "")), None)
+    if not d: raise ValueError("That project is not there any more. Is its drive connected?")
+    return d
+
+def project_of(e):
+    """the project folder an edit belongs to, or None"""
+    p = (e or {}).get("proj")
+    return p["dir"] if p and os.path.isdir(p["dir"]) else None
+
+def sorter():
+    if STATE.get("sorter") is None:
+        m = os.path.expanduser(str(CFG.get("whisper_model_dir") or "~/.whisper")); one = os.environ.get("WHISPER_MODEL") or CFG.get("whisper_model") or ""
+        cands = ([os.path.expanduser(str(one))] if one else []) + [os.path.join(m, x) for x in ("ggml-small.en.bin", "ggml-medium.en.bin", "ggml-base.en.bin")]
+        def changed(): STATE["scan_at"] = 0.0
+        STATE["sorter"] = PJ.Sorter(next((x for x in cands if os.path.isfile(x)), None), os.path.join(m, "ggml-silero-v5.1.2.bin"), changed)
+    return STATE["sorter"]
+
+def project_view(d):
+    j = PJ.load(d); fs = PJ.files(d); so = sorter()
+    for k in PJ.to_hear(d, fs): so.want(d, k)
+    es = {os.path.realpath(e["proj"]["folder"]): e for e in (STATE["scan"] or []) if e.get("proj") and e["proj"]["dir"] == d}
+    def rec(sid, f):
+        r = {k: f[k] for k in ("key", "name", "size", "kind", "title", "note", "heard", "dur", "by", "short")}
+        r["url"] = media_url(f["path"]); r["can"] = [s for s in PJ.FOLDER if s != sid and PJ.allowed(f["name"], s)]
+        if sid == "videos":
+            e = es.get(os.path.realpath(os.path.join(d, f["key"]))); r["edit"] = e["id"] if e else footage_id(os.path.join(d, f["key"])); r["made"] = bool(e and not e.get("new"))
+            if r["made"] or PJ.started(d, f["key"]): r["can"] = []
+        return r
+    return {"id": PJ.pid(d), "name": j["name"], "dir": d, "show": re.sub(r"^" + re.escape(os.path.expanduser("~")), "~", d), "brief": j.get("brief", ""), "style": j.get("style", ""), "brand": j.get("brand", ""),
+            "sorting": so.left(d), "can_listen": bool(so.model and shutil.which("whisper-cli")),
+            "shelves": [{"id": s, "name": n, "hint": h, "files": [rec(s, f) for f in fs[s]]} for s, n, h in PJ.SHELVES], "count": sum(len(x) for x in fs.values())}
+
+def projects_list():
+    """for the page's list: every project, empty ones too"""
+    so = sorter(); out = []
+    for d in project_dirs():
+        fs = PJ.files(d)
+        for k in PJ.to_hear(d, fs): so.want(d, k)
+        try: at = os.path.getmtime(os.path.join(d, PJ.MARK))
+        except OSError: at = 0
+        out.append({"id": PJ.pid(d), "name": PJ.load(d)["name"], "at": at, "sorting": so.left(d), "videos": len(fs["videos"]), "other": sum(len(v) for k, v in fs.items() if k != "videos")})
+    return out
+
+
 # ---------------------------------------------------------------- the library
 # One folder of things used again and again, kept apart from any single video: music, b-roll, photos, logos, and brand
 # papers (guidelines, fonts, colours). config review.library, else <Edits folder>/Library. It is a plain folder: a file
@@ -654,11 +717,11 @@ def lib_view():
     for sid, title, hint in LIB_SHELVES:
         fs, more = lib_files(sid)
         shelves.append({"id": sid, "name": title, "hint": hint, "more": more,
-                        "files": [dict({k: f[k] for k in ("name", "size", "kind", "note")}, url=media_url(f["path"])) for f in fs]})
+                        "files": [dict({k: f[k] for k in ("name", "size", "kind", "note")}, url=media_url(f["path"]), **({"path": f["path"]} if sid in ("photos", "brand") else {})) for f in fs]})
     above = os.path.dirname(root.rstrip("/")) or "/"
     return {"path": root, "show": re.sub(r"^" + re.escape(os.path.expanduser("~")), "~", root), "ok": os.path.isdir(above) and os.access(above, os.W_OK),
             "shelves": shelves, "count": sum(len(x["files"]) + x["more"] for x in shelves),
-            "brands": brands_all(), "can_draft": bool(claude_exe()), "draft": draft_view(), "styles": styles_all()}
+            "brands": brands_all(), "can_draft": bool(claude_exe()), "draft": draft_view(), "styles": styles_all(), "looks": looks_view()}
 
 def lib_index():
     """library.md: every file with what it is and the person's note, for the editor -> how many files it lists"""
@@ -757,6 +820,7 @@ def edit_brand(e):
     try:
         if bf and os.path.exists(bf): bid = open(bf).read().strip()
         elif not bf: bid = (load_json(e["review"], {}) or {}).get("brand") or ""
+        if not bid and not (bf and os.path.exists(bf)) and project_of(e): bid = PJ.load(project_of(e)).get("brand") or ""
     except OSError: pass
     return next((b for b in brands if b["id"] == bid), None)
 
@@ -816,7 +880,26 @@ def clean_style(b):
     out = {"id": _line(b.get("id"), 60), "name": _line(b.get("name"), 80), "brand": _line(b.get("brand"), 60),
            "shape": b.get("shape") if b.get("shape") in SHAPES else "", "fonts_only": _names(b.get("fonts_only")), "fonts_never": _names(b.get("fonts_never"))}
     for k, _, n in STYLE_TEXT: out[k] = str(b.get(k) or "").strip()[:n]
+    if any(x["id"] == b.get("look") for x in LK.shipped()): out["look"] = b["look"]; out["own"] = LK.clean_own(b.get("own"))      # a ready-made look, and what the person changed on it
     return out
+
+def looks_view():
+    """the ready-made looks for the page: what each is and a picture of it"""
+    out = []
+    for x in LK.shipped():
+        p = os.path.join(SKILL, "looks", x["id"] + ".jpg")
+        out.append({k: x[k] for k in ("id", "name", "about", "good_for", "accent", "paper", "title_font", "hand_font")} | {"pic": media_url(p) if os.path.isfile(p) else None})
+    return out
+
+LOOK_KIND = "video-look"
+def style_share(st):
+    """one style as a file somebody else can add to theirs: what is private to this Mac (a photo, a font file, the brand) stays here -> (path, what was left out)"""
+    own = dict(st.get("own") or {}); left = []
+    if own.pop("photo", None): left.append("your photo")
+    for k in ("title_font", "hand_font"):
+        if re.search(r"[/~]|\.(ttf|otf|ttc)$", own.get(k) or "", re.I): own.pop(k); left.append("a font file")
+    d = os.path.join(lib_root(), "Shared looks"); os.makedirs(d, exist_ok=True); p = os.path.join(d, free_name(d, clean_name(st["name"]) + ".look.json"))
+    write_json(p, {"kind": LOOK_KIND, "style": {**{k: v for k, v in st.items() if k not in ("id", "brand")}, "own": own}}); return p, left
 
 def styles_path(): return os.path.join(lib_root() or "", "styles.json")
 
@@ -855,6 +938,7 @@ def edit_style(e):
     try:
         if sf and os.path.exists(sf): sid = open(sf).read().strip()
         elif not sf: sid = (load_json(e["review"], {}) or {}).get("style") or ""
+        if not sid and not (sf and os.path.exists(sf)) and project_of(e): sid = PJ.load(project_of(e)).get("style") or ""
     except OSError: pass
     return next((x for x in styles if x["id"] == sid), None)
 
@@ -881,6 +965,7 @@ def style_text(st):
     if st["fonts_never"]: L.append("Never use these fonts: " + ", ".join(st["fonts_never"]) + ".")
     for k, title, _ in STYLE_TEXT:
         if st[k]: L.append(f"{title}: " + re.sub(r"\s*\n\s*", " / ", st[k]))
+    if st.get("look"): L.append(f"Look: put \"look\": \"{st['id']}\" at the top of the plan. It sets the paper, colors, faces, cards, side panels and captions, so do not set those one by one; reference/looks.md says how to use it.")
     return " ".join(L)
 
 def style_prompt(e):
@@ -989,10 +1074,26 @@ def _scan_worker():
     edits, seen, rts, later = {}, set(), [], []
     SCAN["partial"] = edits
 
+    links = {}                                       # a finished video that was delivered outside its project (a course lesson) -> the project it belongs to
+
+    def project(root, path):
+        """a project folder: each video in it is an edit, and carries the project's name and its own place in it"""
+        d = os.path.realpath(path)
+        if d in seen: return
+        seen.add(d); PJ.tidy(path); nm = PJ.load(path)["name"]; base = os.path.join(path, PJ.FOLDER["videos"])
+        for i, f in enumerate(PJ.files(path)["videos"]):
+            vd = os.path.join(path, f["key"]); known = set(edits)
+            info = {"id": PJ.pid(path), "name": nm, "dir": path, "folder": vd, "key": f["key"], "order": i, "title": f["title"] or os.path.splitext(f["name"])[0], "named": bool(f["title"]), "heard": f["heard"], "short": f["short"]}
+            mp = made_path(vd)
+            if mp: links[os.path.realpath(mp)] = info
+            folder(root, os.path.basename(vd), vd)
+            for k in set(edits) - known: edits[k]["proj"] = info
+
     def folder(root, name, path):
         SCAN["at"] = path
         d = os.path.realpath(path)
         if not os.path.isdir(d) or d in seen: return
+        if os.path.isfile(os.path.join(d, PJ.MARK)) and PJ.is_project(d): return project(root, path)
         seen.add(d)
         had = sum(len(x["versions"]) for x in edits.values())
         pdir = os.path.join(d, "plans")
@@ -1019,6 +1120,10 @@ def _scan_worker():
             else: folder(root, name, path)
     for x in later: folder(*x)
     if inbox and os.path.isdir(inbox): SCAN["at"] = inbox; _scan_inbox(edits, inbox)
+    if links:
+        for e in edits.values():
+            hit = next((links[os.path.realpath(v["video"])] for v in e["versions"] if os.path.realpath(v["video"]) in links), None) if not e.get("proj") else None
+            if hit: e["proj"] = hit
     SCAN["at"] = None
     STATE["scan"] = _finish(edits); STATE["scan_at"] = time.time()
 
@@ -2648,6 +2753,7 @@ DRAW_SPEC = {
     "render_text.mjs":       (["json"], {}),
     "render_pixel_list.mjs": (["json", "out", "out"], {}),
     "render_titlecard.mjs":  (["json", "out"], {}),
+    "render_sidepanel.mjs":  (["json", "out"], {}),
     "render_sleek.mjs":      (["json"], {"--stills": "list"}),
     "render_scenes.mjs":     (["json"], {"--lint": None, "--adopt": None, "--list": None, "--keys": None, "--stills": None, "--split": None,
                                          "--only": "list", "--jobs": "int", "--at": "list", "--lint-at": "list", "--split-min": "int"}),
@@ -2660,21 +2766,21 @@ DRAW_ENV = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "LANG", "LC_AL
 
 def draw_programs():
     lesson = os.path.join(os.path.dirname(SKILL), "course-lesson-edit")
-    names = [os.path.join(SCRIPTS, n) for n in ("render_captions.mjs", "render_overlay.mjs", "render_text.mjs", "render_pixel_list.mjs", "render_titlecard.mjs", os.path.join("sleek", "render_sleek.mjs"))]
+    names = [os.path.join(SCRIPTS, n) for n in ("render_captions.mjs", "render_overlay.mjs", "render_text.mjs", "render_pixel_list.mjs", "render_titlecard.mjs", "render_sidepanel.mjs", os.path.join("sleek", "render_sleek.mjs"))]
     names += [os.path.join(lesson, "editorial", "render_scenes.mjs"), os.path.join(lesson, "cardkit", "render_card.mjs")]
     return {os.path.realpath(n) for n in names if os.path.isfile(n)}
 
-def draw_open(dirs):
+def draw_open(dirs, read=()):
     import secrets
-    DRAW.update(token=secrets.token_hex(24), dirs=list(dict.fromkeys(os.path.realpath(d) for d in dirs if d))); return DRAW["token"]
+    DRAW.update(token=secrets.token_hex(24), dirs=list(dict.fromkeys(os.path.realpath(d) for d in dirs if d)), read=[os.path.realpath(d) for d in read]); return DRAW["token"]
 
-def draw_close(): DRAW.update(token=None, dirs=[])
+def draw_close(): DRAW.update(token=None, dirs=[], read=[])
 
 def draw_readable():
     """folders a drawing may READ from besides the run's own: the kit, the Library, and the Mac's fonts"""
     home = os.path.expanduser("~"); lib = lib_root()
     extra = [os.path.realpath(d) for d in code_dirs()] + [os.path.join(home, "Library", "Fonts"), "/Library/Fonts", "/System/Library/Fonts"]
-    return extra + ([os.path.realpath(lib)] if lib else [])
+    return extra + ([os.path.realpath(lib)] if lib else []) + list(DRAW.get("read") or [])      # and the shelves of the project this run's video belongs to
 
 def _inside(path, folders): return any(path == d or path.startswith(d.rstrip(os.sep) + os.sep) for d in folders)
 
@@ -2769,6 +2875,17 @@ def draw_request(B, token):
 
 
 
+def project_shelves(e):
+    """the project's folders a run may look in and never change"""
+    d = project_of(e)
+    return [p for p in (os.path.join(d, f) for s, f in PJ.FOLDER.items() if s != "videos") if os.path.isdir(p)] if d else []
+
+def project_prompt(e):
+    d = project_of(e)
+    if not d: return ""
+    try: return PJ.prompt(d, e["proj"]["folder"])
+    except (OSError, ValueError): return ""
+
 def workspace_root(e):
     p = os.path.dirname(os.path.dirname(SKILL))                    # .../.claude when this is a project skill
     if os.path.basename(p) == ".claude" and os.path.dirname(p) != os.path.expanduser("~"): return os.path.dirname(p)
@@ -2791,7 +2908,7 @@ def go_prompt(e, test=False):
             f"Then close every note you handled with notes.py and one plain sentence saying what changed; leave a note open only if you could not do it, and say why at the end. "
             f"If you have a question for me about the new version, or need something only I have (a photo, a screenshot, a screen recording, a decision), file it with notes.py ask, "
             f"the command is at the top of the brief, with the time it is about, so it shows in the review page; keep these few and specific, and do not ask again what the brief shows I already answered. "
-            + style_prompt(e) + brand_prompt(e) + lib_prompt() + WAITING + CODE_RULE + memory_rule(e) + UNTRUSTED +
+            + project_prompt(e) + style_prompt(e) + brand_prompt(e) + lib_prompt() + WAITING + CODE_RULE + memory_rule(e) + UNTRUSTED +
             f"Do not upload to Shade, post, send or schedule anything, and do not open the review page yourself. "
             f"Finish with two or three plain sentences on what changed and anything I should look at.")
 
@@ -2806,7 +2923,7 @@ def new_prompt(e, brief, has_notes, make=None):
            f"--at <seconds in that video> (add --file when you are asking for a file; add --options \"A|B\" --keep \"A\" when it is a choice, A being how the edit stands now). "
            f"Keep them few and specific. ")
     notes = notes + (f"Notes can come with files I handed over (a photo, b-roll, music, a logo): the brief gives each file's path under its note; use it the way that note says, and never move or delete it. " if has_notes else "")
-    tail = (style_prompt(e) + brand_prompt(e) + lib_prompt() + WAITING + CODE_RULE + memory_rule(e) + UNTRUSTED + "Do not use anything that costs credits or money (no Higgsfield or other paid generation) unless I asked for it above. "
+    tail = (project_prompt(e) + style_prompt(e) + brand_prompt(e) + lib_prompt() + WAITING + CODE_RULE + memory_rule(e) + UNTRUSTED + "Do not use anything that costs credits or money (no Higgsfield or other paid generation) unless I asked for it above. "
             "Do not upload to Shade, post, send or schedule anything, and do not open the review page yourself. "
             "Render it and run the skill's usual checks. Finish with two or three plain sentences: what you made, what you assumed, and anything I should look at.")
     if mk["id"] == "lesson":
@@ -3145,10 +3262,11 @@ def start_go(e, test=False, model=None, brief=None, make=None, queued=False):
         dirs = [d for d in dict.fromkeys(dirs) if d and os.path.isdir(d)]
         log = os.path.join(e["home"], "go-" + time.strftime("%Y%m%d-%H%M%S") + ".jsonl")
         task = new_prompt(e, brief, any(n.get("status") != "done" for n in r["notes"]), make) if fresh else go_prompt(e, test)
-        lib = lib_root()
+        lib = lib_root(); shelves = project_shelves(e)
         footage_lock(e)                                           # the recording is read-only to this run
-        cmd = agent_cmd(exe, task, dirs + ([lib] if lib and os.path.isdir(lib) else []), model)     # the library is read by the run, so it is named
-        if code_sandbox(): draw_open(dirs)                                         # the page draws for this run, in its own folders only
+        FOOTAGE["paths"] = list(dict.fromkeys(FOOTAGE["paths"] + [y for x in shelves for y in (os.path.abspath(x), os.path.realpath(x))]))      # and so is everything else its project holds
+        cmd = agent_cmd(exe, task, dirs + ([lib] if lib and os.path.isdir(lib) else []) + shelves + ([os.path.join(project_of(e), PJ.FOLDER["videos"])] if project_of(e) else []), model)     # the library and the project are read by the run, so they are named
+        if code_sandbox(): draw_open(dirs, shelves)                                # the page draws for this run, in its own folders only
         env = agent_env(); env[GO_MARK] = os.path.basename(log)
         lf = open(log, "w")
         code_before = code_snapshot()                              # the program's own files as they stand, to compare after the run
@@ -3521,9 +3639,10 @@ class Handler(BaseHTTPRequestHandler):
                     return {"clip": {"n": len(ps), "dur": round(sum(x["dur"] for x in ps), 1), "w": ps[0]["w"], "h": ps[0]["h"]},
                             "removable": bool(e.get("inbox") or os.path.exists(os.path.join(e["project"], MADE_HERE)))}
                 return self._json({"edits": [{"id": e["id"], "name": e["name"], "kind": kind(e), "mtime": e["mtime"], **clip(e),
+                                              **({"proj": {k: e["proj"][k] for k in ("id", "name", "key", "order", "title", "named", "heard", "short")}} if e.get("proj") else {}),
                                               **review_state(e), "versions": [{"stem": v["stem"], "label": v["label"]} for v in e["versions"]]}
                                              for e in es], "roots": roots(), "job": job_view(), "go": go_view(),
-                                   "caps": ["pins", "models", "pinedit", "status", "new", "makes", "queue", "remove", "files", "asks", "thumbs", "pack", "library", "brands", "styles"],
+                                   "caps": ["pins", "models", "pinedit", "status", "new", "makes", "queue", "remove", "files", "asks", "thumbs", "pack", "library", "brands", "styles", "projects", "looks"], "projects": projects_list(),
                                    "styles": [{"id": x["id"], "name": x["name"], "shape": x["shape"], "brand": x["brand"]} for x in styles_all()],
                                    "brands": [{"id": b["id"], "name": b["name"]} for b in brands_all()],
                                    "view": "simple" if str(RCFG.get("view") or "").strip().lower() == "simple" else "full",
@@ -3539,6 +3658,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(r)
             if u.path == "/api/job": return self._json({"job": job_view(), "go": go_view(), "queue": queue_view()})
             if u.path == "/api/library": return self._json(lib_view())
+            if u.path == "/api/project":
+                scan(q.get("fresh") == "1")
+                try: return self._json(project_view(project_dir(q.get("id"))))
+                except ValueError as ex: return self._json({"error": str(ex)}, 404)
             if u.path == "/api/brand/draft": return self._json({"draft": draft_view()})
             if u.path == "/api/swap":
                 j = STATE["swaps"].get(q.get("id", ""))
@@ -3569,7 +3692,8 @@ class Handler(BaseHTTPRequestHandler):
         try: n = int(self.headers.get("Content-Length") or -1)
         except ValueError: n = -1
         if n < 0: return self._json({"error": "the file's size is missing"}, 411)
-        raw = os.path.join(dr["dir"], "raw"); dst = os.path.join(raw, name); part = dst + ".part"
+        raw = os.path.join(dr["dir"], ".arriving", q["to"]) if dr.get("project") else os.path.join(dr["dir"], "raw")
+        os.makedirs(raw, exist_ok=True); dst = os.path.join(raw, name); part = dst + ".part"
         short = room_for(raw, n)
         if short: return self._json({"error": short}, 507)
         left = n
@@ -3588,8 +3712,75 @@ class Handler(BaseHTTPRequestHandler):
             except OSError: pass
             return
         os.replace(part, dst); dr["done"].append(name); STATE["scan_at"] = 0.0
+        if dr.get("project"):                                         # onto its shelf at once: what has arrived is kept even when the rest never does
+            w = dr["project"][name]
+            try: key = PJ.add(dr["dir"], dst, w["name"], w["hint"])
+            except (OSError, ValueError) as ex: return self._json({"error": str(ex)}, 400)
+            if PJ.media_of(dr["dir"], key) and PJ.kind_of(w["name"]) in ("video", "audio"): sorter().want(dr["dir"], key)
+            for x in (raw, os.path.dirname(raw)):
+                try: os.rmdir(x)
+                except OSError: pass
         if len(dr["done"]) >= len(dr["want"]): STATE["drops"].pop(q["to"], None)
         return self._json({"ok": True, "name": name, "size": n})
+
+    def _project(self, B):
+        """everything the project box can do ({op, id, ...}) -> the project as it is afterwards"""
+        op = str(B.get("op") or "")
+        if op == "new":
+            hv = home_view()
+            if not hv or not hv["ok"]: raise ValueError("The Edits folder is not there. Check that its drive is connected.")
+            if not PJ.line(B.get("name")): raise ValueError("Give the project a name first.")
+            d = PJ.create(hv["path"], B.get("name")); STATE["scan_at"] = 0.0
+            return project_view(d)
+        d = project_dir(B.get("id"))
+        if op == "add":                                               # announce files; each follows by PUT /api/upload
+            files = [f for f in B.get("files") or [] if isinstance(f, dict) and f.get("name")]
+            if not files: raise ValueError("No files were given.")
+            want, plan = {}, {}
+            for f in files:
+                n = clean_name(f["name"])
+                if not PJ.kind_of(n): raise ValueError(f"{n} is not a kind of file a project takes. It takes video, sound, pictures and documents.")
+                hint = f.get("shelf") if f.get("shelf") in PJ.FOLDER else PJ.hint_of(f.get("folder"))
+                k = str(f.get("as") or n)
+                if clean_name(k) != k or k in want: raise ValueError("Two of those files could not be told apart. Add them again.")
+                want[k] = int(f.get("size") or 0); plan[k] = {"name": n, "hint": hint}
+            short = room_for(d, sum(want.values()))
+            if short: raise ValueError(short)
+            tok = hashlib.sha1(os.urandom(16)).hexdigest()[:16]
+            STATE["drops"][tok] = {"dir": d, "want": want, "done": [], "project": plan}
+            return {"to": tok}
+        key = str(B.get("key") or "")
+        if op == "reveal":
+            target = PJ.media_of(d, key) if key else os.path.join(d, PJ.FOLDER[B["shelf"]]) if B.get("shelf") in PJ.FOLDER else d
+            if not target: raise ValueError("That file is no longer in the project.")
+            if not key: os.makedirs(target, exist_ok=True)
+            if sys.platform == "darwin": subprocess.Popen(["open", "-R", target] if key else ["open", target])
+            return {"ok": True, "path": target}
+        if op in ("move", "remove") and PJ.shelf_of(key) == "videos":
+            fid = footage_id(os.path.join(d, key)); g = STATE["go"]
+            if g and g["state"] == "running" and (g.get("dir") and os.path.realpath(g["dir"]) == os.path.realpath(os.path.join(d, key))): raise ValueError("Your editor is working on this one. Stop it first.")
+            queue_clear(fid)
+        if op == "move": PJ.move(d, key, str(B.get("shelf") or ""))
+        elif op == "remove":
+            p = PJ.media_of(d, key)
+            if not p: raise ValueError("That file is no longer in the project.")
+            if PJ.started(d, key): raise ValueError("This video already has an edit. Take its folder out in Finder if you really want it gone.")
+            trash(os.path.join(d, key) if PJ.shelf_of(key) == "videos" else p)
+            with PJ.LOCK: j = PJ.load(d); j["files"].pop(key, None); PJ.save(d, j)
+        elif op in ("title", "note"):
+            if not PJ.media_of(d, key): raise ValueError("That file is no longer in the project.")
+            with PJ.LOCK: j = PJ.load(d); j["files"].setdefault(key, {})[op] = PJ.line(B.get("text"), 120 if op == "title" else 300); PJ.save(d, j)
+        elif op == "set":
+            with PJ.LOCK:
+                j = PJ.load(d)
+                if "name" in B and PJ.line(B["name"]): j["name"] = PJ.line(B["name"], 80)
+                if "brief" in B: j["brief"] = PJ.line(B["brief"], 2000)
+                if "style" in B: j["style"] = B["style"] if any(x["id"] == B["style"] for x in styles_all()) else ""
+                if "brand" in B: j["brand"] = B["brand"] if any(x["id"] == B["brand"] for x in brands_all()) else ""
+                PJ.save(d, j)
+        else: raise ValueError("not found")
+        STATE["scan_at"] = 0.0; scan(True)
+        return project_view(d)
 
     def _lib_add(self, q):
         """one file for the library: written to its shelf (the one named, else the one its kind belongs on)"""
@@ -3689,10 +3880,21 @@ class Handler(BaseHTTPRequestHandler):
                 d = new_project_dir(name); tok = hashlib.sha1(os.urandom(16)).hexdigest()[:16]
                 STATE["drops"][tok] = {"dir": d, "want": {clean_name(f["name"]): int(f.get("size") or 0) for f in files}, "done": []}
                 return self._json({"to": tok, "dir": d, "edit": footage_id(d), "name": os.path.basename(d)})
+            if u.path == "/api/project":
+                try: return self._json(self._project(B))
+                except (ValueError, OSError) as ex: return self._json({"error": str(ex)}, 400)
             if u.path == "/api/new/cancel":
                 # take back a drop that did not finish: only the files this drop wrote, then its folders if they are empty
                 dr = STATE["drops"].pop(str(B.get("to")), None)
-                if dr:
+                if dr and dr.get("project"):                          # what had already arrived is on its shelf and stays; only the half-copied file goes
+                    raw = os.path.join(dr["dir"], ".arriving", str(B.get("to")))
+                    for nm in dr["want"]:
+                        try: os.remove(os.path.join(raw, nm + ".part"))
+                        except OSError: pass
+                    for x in (raw, os.path.dirname(raw)):
+                        try: os.rmdir(x)
+                        except OSError: pass
+                elif dr:
                     raw = os.path.join(dr["dir"], "raw")
                     for nm in dr["want"]:
                         for pth in (os.path.join(raw, nm), os.path.join(raw, nm + ".part")):
@@ -3733,6 +3935,17 @@ class Handler(BaseHTTPRequestHandler):
                         if not st: return self._json({"error": "That style is no longer in the library."}, 404)
                         styles_write([x for x in styles if x["id"] != st["id"]], removed=st)
                     return self._json(lib_view())
+                if op == "share":
+                    st = next((x for x in styles_all() if x["id"] == B.get("id")), None)
+                    if not st: return self._json({"error": "That style is no longer in the library."}, 404)
+                    p, left = style_share(st)
+                    if sys.platform == "darwin": subprocess.Popen(["open", "-R", p])
+                    return self._json({"ok": True, "path": p, "left": left})
+                if op == "receive":                                   # a look somebody sent: read as data, cleaned like a typed one, added beside the others
+                    j = B.get("file")
+                    if not isinstance(j, dict) or j.get("kind") != LOOK_KIND or not isinstance(j.get("style"), dict): return self._json({"error": "That file is not a look made by this page."}, 400)
+                    with LOCK: st = style_save(dict(j["style"], id="", brand=""))
+                    return self._json(dict(lib_view(), saved=st["id"]))
                 if op == "pick":
                     e = get_edit(B["edit"]); g = STATE["go"]
                     if g and g["state"] == "running" and g["edit"] == e["id"]: return self._json({"error": "Claude is working on this one. Change its style when it finishes."}, 400)
@@ -4003,6 +4216,7 @@ def main():
     home = args[args.index("--home") + 1] if "--home" in args else (None if (given or env) else RCFG.get("home")) or STATE["roots"][0]
     STATE["home"] = os.path.abspath(os.path.expanduser(home)); ensure_home()
     if "--library" in args: STATE["library"] = args[args.index("--library") + 1]
+    if lib_root(): os.environ["SHORTFORM_REVIEW_LIBRARY"] = lib_root()            # a render this page starts finds the person's own looks
     url = f"http://127.0.0.1:{port}/"
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", port), Handler); STATE["port"] = srv.server_address[1]

@@ -2,6 +2,14 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.3.9 (December 23, 2026)
+
+- **Projects.** One place for a whole course or series. Drop everything in at once, even a whole folder. The editor listens to each file and sorts it: recordings, voice, b-roll, music, photos and scripts. Every recording becomes a video of its own, and all of them can use the rest.
+- **Come back to a finished batch.** Start every video in a project with one button. The home screen keeps them together, in order, and shows how many are ready to watch.
+- **Four ready-made looks.** Handmade, Night grid, Daylight and Bold. Pick one in Library, Styles, then make it yours with your own color, paper, fonts, photo and course name.
+- **Side panels on wide videos.** You move to one half of the picture and your points appear on paper in the other half as you say them. They can be crossed out, too.
+- **Share a look.** Save yours as a file and send it to someone who has this editor.
+
 ## 0.3.8 (December 22, 2026)
 
 - **A home for your own graphics.** Your Library has a new My Graphics folder. Ask Claude for a graphic of your own, such as a course intro, and it is kept there to use again.

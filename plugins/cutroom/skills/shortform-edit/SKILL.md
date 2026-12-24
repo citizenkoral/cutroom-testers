@@ -160,6 +160,9 @@ Same pipeline, different plan shape: `"width": 1920, "height": 1080`, `"eyeline"
 ## Opening and closing cards on wide videos (Dec 22 2026)
 The full instructions for an opening or closing card on a wide (16:9) video (plan keys `"head"` and `"tail"`, overlay type `titlecard`) are in `reference/titlecards.md`. **Read that file before you use any of it, and work from it, not from this line.** Nothing in it applies to an edit that does not use it. Add a card only when the person, the style the video follows, or `config.json` `titlecards` asks for one.
 
+## Looks and side panels (Dec 23 2026)
+Ready-made looks (plan key `"look"`) and the side panel for wide videos (overlay type `sidepanel`: paper on one half, points that land as they are said, the speaker in the other half) are in `reference/looks.md`. **Read that file before you use any of it, and work from it, not from this line.** Nothing in it applies to an edit that does not use it. Use a look only when the style or project the video follows names one, or the person asks.
+
 ## Phase 2h: boil captions, coral-box captions, pixel list reveal (Nov 30 2026)
 Three looks, all built in code (no paid generation), the person's fonts and colours only. The person watched the test clip `<the owner's edits folder>/caption-boil-test/caption-boil-test.mp4` (plans in `caption-boil-test/plans/`, footage = the canon-1118 calculator take) and on Nov 30 2026 set the defaults:
 - **Boil is ON for his captions**: `config.json` `captions.boil` = `{"drawings": 3, "fps": 4, "px": 2.5}`. Every plan without a caption `preset` boils. A plan turns it off with `"boil": false`. Presets (coral-box, mono-word) boil only when the plan says `"boil": ...`.

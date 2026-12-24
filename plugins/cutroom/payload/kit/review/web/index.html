@@ -15,6 +15,7 @@
       <button id="refresh" class="quiet" title="Look for new renders">Refresh</button>
     </div>
     <button id="newedit" hidden title="Start a new edit from a video file. You can also drag the file onto this page from anywhere: Downloads, an SD card, Photos.">New edit</button>
+    <button id="projbtn" hidden title="One place for a whole course or series: recordings, b-roll, music, photos and scripts, sorted for you">New project</button>
     <button id="libbtn" hidden title="Music, b-roll, photos, logos and brand files you use on more than one video. Your editor looks here first.">Library</button>
     <input id="pick" type="file" multiple hidden accept="video/*,audio/*,.mov,.mp4,.m4v,.mxf,.mts,.m2ts,.avi,.mkv,.webm,.wav,.mp3,.m4a,.aac,.aif,.aiff">
     <input id="filter" type="text" placeholder="Filter" spellcheck="false" autocomplete="off">
@@ -40,7 +41,7 @@
 
   <section id="home" hidden>
     <div class="hv-wrap">
-      <div class="hv-head"><div class="h1">Your videos</div><input id="homefilter" type="text" placeholder="Find a video" spellcheck="false" autocomplete="off" hidden><button id="homelib" type="button" hidden title="Music, b-roll, photos, logos and brand files you use on more than one video">Library</button><button id="homenew" class="primary" type="button" title="Start a new video from a recording. You can also drag the file onto this page.">New video</button></div>
+      <div class="hv-head"><div class="h1">Your videos</div><input id="homefilter" type="text" placeholder="Find a video" spellcheck="false" autocomplete="off" hidden><button id="homelib" type="button" hidden title="Music, b-roll, photos, logos and brand files you use on more than one video">Library</button><button id="homeproj" type="button" hidden title="One place for a whole course or series: recordings, b-roll, music, photos and scripts">New project</button><button id="homenew" class="primary" type="button" title="Start a new video from a recording. You can also drag the file onto this page.">New video</button></div>
       <div id="homelist"></div>
       <div id="homeroots"></div>
     </div>
@@ -56,6 +57,7 @@
       <div class="wbox">
         <div class="w1">Drop a video here to start</div>
         <div class="w2">or <button id="wpick" class="primary" type="button">Choose a video</button></div>
+        <div class="w3" id="wproj" hidden>A whole course or series? <span id="wnewproj" class="lk">Start a project</span> and drop everything in at once.</div>
         <div class="w3">New here? <span id="wguide" class="lk">Open the guide</span></div>
         <ol>
           <li><b>Add a video.</b> A recording from your phone or your camera. Your original file is never changed.</li>
@@ -109,6 +111,8 @@
 <div id="drop" hidden><div class="dz" data-z="new"><b>New edit</b><span>Drop here to start a new video</span></div><div class="dz" data-z="add"><b>Add to this video</b><span>Photos, b-roll, music or a logo for it</span></div></div>
 <input id="pickfiles" type="file" multiple hidden>
 <input id="picklib" type="file" multiple hidden>
+<input id="pickproj" type="file" multiple hidden>
+<input id="picklook" type="file" accept=".json,application/json" hidden>
 <div id="modal" hidden></div>
 <div id="toast" hidden></div>
 <script src="/app.js"></script>

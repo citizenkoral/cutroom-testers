@@ -29,14 +29,19 @@ const file = (p) => { const q = expand(p); return q && fs.existsSync(q) ? q : nu
 // ---- faces: the title face is a FILE (brand.card_font or style.title_file); the hand face a file or an installed family
 const faces = []; let titleFam = `'${brand.font2 || brand.font || 'Helvetica Neue'}', 'Helvetica Neue', Arial, sans-serif`, titleW = brand.font2_weight || 800;
 let handFam = `'${st.hand || brand.font || 'Helvetica Neue'}', 'Helvetica Neue', Arial, sans-serif`;
-const labelFam = `'${brand.font2 || 'Helvetica Neue'}', -apple-system, 'Helvetica Neue', Arial, sans-serif`;
+const labelFam = `'${st.label_font || brand.font2 || 'Helvetica Neue'}', -apple-system, 'Helvetica Neue', Arial, sans-serif`;
 if (paper) {
   const tf = file(st.title_file) || file(brand.card_font);
   if (tf) { faces.push(`@font-face{font-family:'TC Title';src:url(${dataUri(tf)})}`); titleFam = `'TC Title', ${handFam}`; titleW = 400; }
   else { titleFam = handFam; titleW = 700; }
 }
+if (st.title_font || file(st.title_file)) {      // a look names its own title face, a family or a file
+  const tf = file(st.title_file); if (tf && !paper) faces.push(`@font-face{font-family:'TC Title';src:url(${dataUri(tf)})}`);
+  if (tf) titleFam = `'TC Title', ${labelFam}`; else titleFam = `'${st.title_font}', ${labelFam}`;
+  titleW = tf || /marker felt/i.test(st.title_font || '') ? 400 : 800;
+}
 const hf = file(st.hand_file);
-if (hf) { faces.push(`@font-face{font-family:'TC Hand';src:url(${dataUri(hf)});font-weight:${st.hand_weight || 700}}`); handFam = `'TC Hand', ${handFam}`; if (paper && !file(st.title_file) && !file(brand.card_font)) titleFam = handFam; }
+if (hf) { faces.push(`@font-face{font-family:'TC Hand';src:url(${dataUri(hf)});font-weight:${st.hand_weight || 700}}`); handFam = `'TC Hand', ${handFam}`; if (paper && !st.title_font && !file(st.title_file) && !file(brand.card_font)) titleFam = handFam; }
 
 // ---- the board
 const W = 1920, H = 1080, scale = sp.width / W, x0 = 120;
@@ -55,6 +60,7 @@ const titleHtml = (line, i) => {
   return esc(line);
 };
 const tw = photo ? 990 : 1680, ts = st.title_size, pitch = Math.round(ts * (paper ? 1.0 : 1.04));
+const lightGround = /^#[0-9a-f]{6}$/i.test(st.ground || '') && [1, 3, 5].reduce((q, c, n) => q + parseInt(st.ground.slice(c, c + 2), 16) * [0.299, 0.587, 0.114][n], 0) > 110;      // dark corners suit a dark card only
 let ground = '';
 if (paper) {
   ground = `<div class="e g" data-in="${at({ at: 0, fx: 'wipe', dur: 0.55 })}" data-role="ground" style="left:0;top:0;width:${W}px;height:${H}px;background:${st.paper_color}">` +
@@ -63,7 +69,7 @@ if (paper) {
     `<div style="position:absolute;inset:0;box-shadow:inset 0 0 220px rgba(90,70,40,.20)"></div></div>`;
 } else {
   ground = `<div class="e g" data-in="${at({ at: 0, fx: 'wipe', dur: 0.55 })}" data-role="ground" style="left:0;top:0;width:${W}px;height:${H}px;background:${st.ground}">` +
-    `<div style="position:absolute;inset:0;background:radial-gradient(1500px 1000px at 50% 45%,transparent 55%,rgba(0,0,0,.35) 100%)"></div></div>` +
+    `<div style="position:absolute;inset:0;background:radial-gradient(1500px 1000px at 50% 45%,transparent 55%,rgba(0,0,0,${lightGround ? 0.05 : 0.35}) 100%)"></div></div>` +
     `<div class="e" data-in="${at({ at: 0.3, fx: 'drop', dur: 0.5, dist: 120 })}" data-role="late" style="left:0;top:0;width:26px;height:${H}px;background:${st.accent}"></div>`;
 }
 // photo (behind the copy, so a long title is never hidden by it)
@@ -76,7 +82,7 @@ if (photo) {
 // tab / tag, course name, title, excuse or move
 const tag = String(sp.tag || '').trim(), course = String(sp.course || '').trim();
 let y = 92;
-if (tag) { el('copy', `left:${x0}px;top:${y}px;padding:17px 28px 15px;white-space:nowrap;background:${paper ? st.ink : st.accent};color:${paper ? st.paper_color : '#151515'};font:800 26px/1.15 ${labelFam};letter-spacing:.22em;text-transform:uppercase`, esc(tag), { at: a, fx: 'wipe', dur: 0.35 }, paper ? 'data-rot="-1.2"' : ''); y += 82; }
+if (tag) { el('copy', `left:${x0}px;top:${y}px;padding:17px 28px 15px;white-space:nowrap;background:${paper ? st.ink : st.accent};color:${paper ? st.paper_color : st.on_accent || '#151515'};font:800 26px/1.15 ${labelFam};letter-spacing:.22em;text-transform:uppercase`, esc(tag), { at: a, fx: 'wipe', dur: 0.35 }, paper ? 'data-rot="-1.2"' : ''); y += 82; }
 if (course) { el('copy', paper ? `left:${x0 + 6}px;top:${y}px;white-space:nowrap;color:${st.soft};font:700 50px/1.2 ${handFam}` : `left:${x0}px;top:${y + 8}px;white-space:nowrap;color:${st.soft};font:700 30px/1.2 ${labelFam};letter-spacing:.2em;text-transform:uppercase`, esc(course), { at: a + 0.15, fx: 'rise', dist: 14 }, paper ? 'data-rot="-1"' : ''); y += paper ? 84 : 70; }
 else y += 24;
 lines.forEach((line, i) => el('copy title', `left:${x0 - 2}px;top:${y + i * pitch}px;width:${tw}px;white-space:nowrap;color:${st.ink};font:${titleW} ${ts}px/1 ${titleFam};letter-spacing:${paper ? 0 : '-.02em'}`, titleHtml(String(line), i), { at: a + 0.3 + 0.14 * i, fx: 'rise' }));

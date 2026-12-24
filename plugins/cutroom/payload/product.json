@@ -1,7 +1,7 @@
 {
  "id": "cutroom",
  "title": "Cutting Room",
- "version": "0.3.8",
+ "version": "0.3.9",
  "port": 4188,
  "min_macos": "13.5",
  "agent_label": "com.cutroom.page"

@@ -44,15 +44,21 @@ def main():
     except (OSError, ValueError) as ex: sys.exit(f"style_check: cannot read the plan: {ex}")
     if not sid:
         d = os.path.dirname(plan_path)
-        for _ in range(3):
-            f = os.path.join(d, "style.txt")
+        for _ in range(5):                                            # the video's own pick, else the one its project follows
+            f = os.path.join(d, "style.txt"); pj = os.path.join(d, "project.json")
             if os.path.exists(f): sid = open(f).read().strip(); break
+            if os.path.exists(pj):
+                try: sid = str(json.load(open(pj)).get("style") or "")
+                except (OSError, ValueError, AttributeError): sid = ""
+                break
             d = os.path.dirname(d)
     if not sid: print("style_check: no style is picked for this video, so there is nothing to check."); return 0
     try: styles = json.load(open(os.path.join(library(), "styles.json"))).get("styles", [])
     except (OSError, ValueError): styles = []
     st = next((x for x in styles if x.get("id") == sid), None)
     if not st: print(f"style_check: the style \"{sid}\" is not in the library ({library()}), so there is nothing to check."); return 0
+    if st.get("look") and plan.get("look") not in (sid, st["look"]):
+        print(f"style_check: \"{st.get('name')}\" is drawn in a look of its own, and this plan does not ask for it. Put \"look\": \"{sid}\" at the top of the plan."); return 1
     only, never = st.get("fonts_only") or [], st.get("fonts_never") or []
     if not (only or never): print(f"style_check: \"{st.get('name')}\" has no font rules."); return 0
     named = fonts_in(plan)
