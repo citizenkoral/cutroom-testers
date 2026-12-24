@@ -22,6 +22,7 @@ from html.parser import HTMLParser
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); SHIPPED = os.path.join(KIT, "moves")
 KINDS = {"text": "Text", "transition": "Transitions", "layout": "Layouts"}
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$"); HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+YOU = ("name", "handle", "avatar")      # a field that is about the person themselves: filled from their settings ("social") when a plan leaves it out
 FIELD_KINDS = ("words", "list", "picture", "number")
 LISTS = {"overlays": ("scene", "text", "glass", "counter", "highlight", "lower", "chapter", "circle", "ticklist", "newswall", "magazine", "pictos", "card", "sidepanel"),
          "treatments": ("paper", "camera", "dolly", "greenscreen"), "text_behind": (None,), "sounds": (None,)}
@@ -81,13 +82,14 @@ def clean(m):
     if fr: out["from"] = fr
     out["dur"] = round(_num(m.get("dur"), 0.1, 30, 3.0), 3); out["center"] = round(_num(m.get("center"), 0, out["dur"], out["dur"] / 2 if out["kind"] == "transition" else 0), 3)
     if m.get("shape") in ("tall", "wide"): out["shape"] = m["shape"]
-    if m.get("captions") is False: out["captions"] = False
+    if m.get("captions") is False or m.get("captions") == "above": out["captions"] = m["captions"]
+    if m.get("lead"): out["lead"] = round(_num(m["lead"], 0, 1, 0), 3)
     fields = []
     for f in (m.get("fields") or [])[:8]:
         if not isinstance(f, dict) or not re.fullmatch(r"[a-z][a-z0-9_]{0,20}", str(f.get("key") or "")) or f["key"] in ("accent", "ink", "font", "dur"): raise Bad("a field needs a key in small letters")
         kind = f.get("kind") if f.get("kind") in FIELD_KINDS else "words"
         sm = [_line(x, 80) for x in f["sample"][:8]] if isinstance(f.get("sample"), list) else _num(f.get("sample"), -1e9, 1e9, 0) if kind == "number" else _line(f.get("sample"), 120)
-        fields.append({"key": f["key"], "label": _line(f.get("label"), 80) or f["key"], "kind": kind, "sample": sm, **({"optional": True} if f.get("optional") else {})})
+        fields.append({"key": f["key"], "label": _line(f.get("label"), 80) or f["key"], "kind": kind, "sample": sm, **({"optional": True} if f.get("optional") else {}), **({"you": f["you"]} if f.get("you") in YOU else {})})
     out["fields"] = fields; parts = []
     if not isinstance(m.get("parts"), list) or not m["parts"]: raise Bad("the Move has no parts: nothing would be drawn")
     for i, p in enumerate(m["parts"][:12]):
@@ -203,6 +205,8 @@ def expand(P, cfg=None, brand=None, look=None, absp=None, extra=None):
         vals = {"accent": acc, "ink": "#141414" if _light(acc) else "#FFFFFF", "font": _font(st.get("font") or ((look or {}).get("sidepanel") or {}).get("title_font") or brand.get("font"))}; pics = {}; miss = []
         for f in m["fields"]:
             v = o.get(f["key"])
+            if v in (None, "") and f.get("you"): v = (cfg.get("social") or {}).get(f["you"]) if isinstance(cfg, dict) else None
+            if f.get("you") == "handle" and v: v = str(v).lstrip("@")
             if v in (None, "", []):
                 if not f.get("optional"): miss.append(f["key"])
                 v = [] if f["kind"] == "list" else ""
@@ -217,13 +221,16 @@ def expand(P, cfg=None, brand=None, look=None, absp=None, extra=None):
         for j, p in enumerate(m["parts"]):
             it = fill(p["item"], dict(vals, dur=D)); s = p["start"]
             if m["dur"] > 0 and D < m["dur"]: s = min(s, max(0, D - 0.05))
-            d = p.get("dur"); d = max(0.03, D - s) if d is None else min(d, max(0.03, D - s)); off = round(float(o.get("offset", 0)) + s - back, 4)
+            d = p.get("dur"); d = max(0.03, D - s) if d is None else min(d, max(0.03, D - s)); off = round(float(o.get("offset", -m.get("lead", 0) if "on_word" in o else 0)) + s - back, 4)
             it.update(when)
             if "at" in it: it["at"] = max(0.0, round(float(it["at"]) + off, 4))
             else: it["offset"] = off
             if p["list"] != "sounds": it["dur"] = d
             if p["list"] == "overlays":
                 if m.get("captions") is False or o.get("captions") is False: it["captions"] = False
+                elif m.get("captions") == "above" and o.get("captions") is not True: it["captions"] = "above"
+                if "dur" in o: it.pop("said", None)
+                if o.get("sfx") is False: it.pop("typing", None); it.pop("click", None)
                 it.setdefault("sfx", None)
                 if it["type"] == "scene": it["pictures"] = {q: v for q, v in pics.items() if "{" + q + "}" in it["html"]}; it["say"] = o.get("say") or vals.get("text", ""); it["vars"] = {q: vals[q] for q in ("accent", "ink", "font")}
                 keep.append(it)

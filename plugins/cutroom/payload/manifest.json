@@ -1,7 +1,7 @@
 {
- "version": "0.4.3",
+ "version": "0.4.4",
  "built": "2026-12-24",
- "payload_sha": "fe65ac1dc0bfad71efc3fb87b05ee94370e742f65c3a02a637a4b8f6fdbf5842",
+ "payload_sha": "c5a602cf04066ce71f191e2970ad6fb8a76eef7643066456fde60e007c77877e",
  "steps": [
   {
    "id": "python",
@@ -745,7 +745,7 @@
    "mode": 420
   },
   "product.json": {
-   "sha256": "53dce45e2f0a9733af5b89a7d59ddefdd955ba7b955a87e1f97ea46a642d6980",
+   "sha256": "87fef2cc419a8afc05b5500efefe34693ae8369a716c767f9d348dc557bb4250",
    "mode": 420
   },
   "kit/settings.default.json": {
@@ -774,6 +774,18 @@
   },
   "kit/moves/_demo/speaker.mp4": {
    "sha256": "6039abec3c5e82f9261946012049efc8a560996b1574d5efbc19eb0e3461c1dc",
+   "mode": 420
+  },
+  "kit/moves/typed-post/move.json": {
+   "sha256": "3947f5388096116fa0e3d06f9584fdbdc3dce752c86f9abded7d50865506da1e",
+   "mode": 420
+  },
+  "kit/moves/typed-post/poster.jpg": {
+   "sha256": "49fb4fec05e3d4421813990284d04db86323fca17d4a3b7a925630a8623eb7cd",
+   "mode": 420
+  },
+  "kit/moves/typed-post/preview.mp4": {
+   "sha256": "1f6e352ea04458a28c2cf6e043542cb9c6533320067daa06ee873f5d4a3ee02a",
    "mode": 420
   },
   "kit/moves/rise-from-line/move.json": {
@@ -1033,7 +1045,7 @@
    "mode": 493
   },
   "kit/scripts/assemble.py": {
-   "sha256": "088f4a0ad59a6198923ae95535a131a60ccae73ff42496edbdf2f65475679217",
+   "sha256": "3ab1cd2affc0402672e581ceceba07e9213aa6f1b628fceb899752a1b786eef5",
    "mode": 493
   },
   "kit/scripts/broll.sh": {
@@ -1081,7 +1093,7 @@
    "mode": 420
   },
   "kit/scripts/moves.py": {
-   "sha256": "bf5031a64970f3392d6719b5f0750efe1a6868e7d3aeb353239af016fc504e34",
+   "sha256": "e18055b50fcf53ffe14d9ca3cd3ab1d0ee802427acf798e6317dcc916fdc375f",
    "mode": 420
   },
   "kit/scripts/normalize_words.py": {
@@ -1149,7 +1161,7 @@
    "mode": 420
   },
   "kit/scripts/render_scene.mjs": {
-   "sha256": "6c43f9a205c89f8099dce65d8a4d51d426f78c388e4a718fbec4e72e1436c7d7",
+   "sha256": "8ad3a7b22def624c238ff11307feee3a4e6c732d58bed172495f2fe2f6fcf091",
    "mode": 420
   },
   "kit/scripts/render_sidepanel.mjs": {
@@ -1297,7 +1309,7 @@
    "mode": 420
   },
   "tool/launcher.sh": {
-   "sha256": "113ac0c4ab994a21b59e26327e8889bd016ebb056e66abf2817a528752678dfa",
+   "sha256": "8f4d836041e6e8456265ca94374f6d132e329610fa976ecddc38236ca00fcd4c",
    "mode": 493
   },
   "tool/refresh.py": {

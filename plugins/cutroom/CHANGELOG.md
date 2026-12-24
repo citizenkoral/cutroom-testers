@@ -2,6 +2,11 @@
 
 The newest version is first. Each entry says what changed for the person using the editor, in plain words.
 
+## 0.4.4 (December 24, 2026)
+
+- **A new Move: Typed post.** Your line is typed into a social post as you say it, with your name, handle and photo on it. Then an arrow clicks Post and the card pops away. Say "put my best line in a typed post", or find it in the Moves tab.
+- It stays clear of your chin, and your captions come back above it for whatever you say next.
+
 ## 0.4.3 (December 24, 2026)
 
 - **No more copying and pasting.** The first time you press Start the edit or Make the changes, the page asks you to sign in to Claude once, in your browser. After that the buttons start your editor by themselves, on any Mac with the Claude app. There is nothing to install.

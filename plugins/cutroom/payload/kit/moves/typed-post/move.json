@@ -1,0 +1,53 @@
+{
+ "id": "typed-post",
+ "name": "Typed post",
+ "kind": "text",
+ "about": "Your line is typed into a social post as you say it, then an arrow clicks Post and the card pops away.",
+ "words": "social media post tweet twitter x thread compose card typing typed type quote quotable arrow cursor mouse click share status update profile photo handle",
+ "dur": 4.6,
+ "lead": 0.35,
+ "captions": "above",
+ "fields": [
+  {
+   "key": "text",
+   "label": "The line, as you say it",
+   "kind": "words",
+   "sample": "The best camera is the one you turn on."
+  },
+  {
+   "key": "name",
+   "label": "Your name",
+   "kind": "words",
+   "sample": "Sam Rivers",
+   "you": "name"
+  },
+  {
+   "key": "handle",
+   "label": "Your handle",
+   "kind": "words",
+   "sample": "samrivers",
+   "you": "handle"
+  },
+  {
+   "key": "photo",
+   "label": "Your photo",
+   "kind": "picture",
+   "optional": true,
+   "you": "avatar"
+  }
+ ],
+ "parts": [
+  {
+   "list": "overlays",
+   "item": {
+    "type": "scene",
+    "place": "free",
+    "said": 1.4,
+    "typing": 0.22,
+    "click": 0.27,
+    "html": "<div class=\"fit\" fit><div class=\"stack\"><div class=\"card ghost\"><div class=\"row\"><div class=\"av\"><p>{name}</p><img src=\"{photo}\" alt=\"\"></div><div class=\"col\"><div class=\"who\"><b>{name}</b> <span>@{handle}</span></div><p class=\"say\">{text}</p><div class=\"bar\"><div class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2.5\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.6\"/><path d=\"M4 18l5.5-5.5 4 4 2.5-2.5L20 18\"/></svg><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8.5 14c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2\"/><path d=\"M9.3 10v.01M14.7 10v.01\"/></svg></div><div class=\"post\">Post</div></div></div></div></div><div class=\"card\" id=\"card\"><div class=\"row\"><div class=\"av\"><p>{name}</p><img src=\"{photo}\" alt=\"\"></div><div class=\"col\"><div class=\"who\"><b>{name}</b> <span>@{handle}</span></div><p class=\"say\" split=\"letters\">{text}<i></i></p><div class=\"bar\"><div class=\"ic\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2.5\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.6\"/><path d=\"M4 18l5.5-5.5 4 4 2.5-2.5L20 18\"/></svg><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M8.5 14c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2\"/><path d=\"M9.3 10v.01M14.7 10v.01\"/></svg></div><div class=\"post\">Post<div class=\"cur\"><svg viewBox=\"0 0 23 31\"><path d=\"M1.5 1.5v23.2l5.8-5.5 4 9.3 4.1-1.8-4-9.1 8.1-.1z\" fill=\"#111\" stroke=\"#fff\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg></div></div></div></div></div></div></div></div>",
+    "css": ".fit{position:absolute;left:10%;right:10%;bottom:17%;height:44%;font:400 calc(var(--u)*3.7)/1.32 -apple-system,'Helvetica Neue',Arial,sans-serif;color:#14171a;display:flex;flex-direction:column;justify-content:flex-end}.stack{position:relative;flex:none}.card{background:#fff;border-radius:.8em;padding:.8em .8em .6em;box-shadow:0 .45em 1.25em rgba(0,0,0,.36),0 .05em .15em rgba(0,0,0,.12)}.ghost{visibility:hidden}#card{position:absolute;left:0;right:0;top:0;animation:in .25s ease-out both,out .167s linear calc(var(--dur) - .167s) forwards}.row{display:flex;gap:.55em;align-items:flex-start}.av{flex:none;position:relative;width:2.3em;height:2.3em;border-radius:50%;overflow:hidden;background:var(--accent);color:var(--ink)}.av p{font-size:0;text-align:center}.av p::first-letter{font-size:calc(var(--u)*4.4);font-weight:700;line-height:calc(var(--u)*8.5)}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}.col{flex:1;min-width:0}.who{font-size:.94em;line-height:1.2;margin-top:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who b{font-weight:700}.who span{color:#5b6670}.say{min-height:1.32em;overflow-wrap:break-word}.say .w,.say .l{display:inline}.say .l,.say .sp{animation:show .001s var(--t) both}@keyframes show{from{display:none}to{display:inline}}.say i{display:inline-block;width:.08em;height:1.08em;margin:0 -.1em 0 .02em;vertical-align:-.17em;background:var(--accent);animation:bl 1s steps(1) infinite}@keyframes bl{55%{opacity:0}}.bar{display:flex;align-items:center;justify-content:space-between;margin-top:.7em;padding-top:.45em;border-top:calc(var(--u)*.14) solid #e9edf0}.ic{display:flex;gap:.65em;color:#87919a}.ic svg{display:block;width:1.05em;height:1.05em}.post{position:relative;background:var(--accent);color:var(--ink);font-weight:700;font-size:.86em;line-height:1;padding:.44em .9em;border-radius:99em;animation:press .17s ease-in-out calc(var(--dur) - .33s) both}@keyframes press{50%{transform:scale(.92);filter:brightness(.86)}}.cur{position:absolute;left:58%;top:52%;width:1.25em;scale:var(--room);filter:drop-shadow(0 .08em .13em rgba(0,0,0,.45));animation:go .4s cubic-bezier(.2,.7,.2,1) calc(var(--dur) - .78s) both}.cur svg{display:block;width:100%;overflow:visible}@keyframes go{from{opacity:0;transform:translate(3.2em,3em)}40%{opacity:1}}@keyframes in{from{opacity:0;transform:translateY(calc(var(--u)*2.4))}}@keyframes out{75%{opacity:1;transform:scale(.72)}to{opacity:0;transform:scale(.6)}}@media (min-aspect-ratio:1/1){.fit{left:5%;right:auto;width:calc(var(--u)*72);bottom:9%;height:60%}}"
+   }
+  }
+ ]
+}

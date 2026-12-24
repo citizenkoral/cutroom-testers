@@ -240,6 +240,43 @@ def find_word_time(spec, words_edited, label):
     if not m: print(f"WARN {label}: word not found", spec.get("on_word")); return None
     return m[0]["start"] + spec.get("offset", 0.0)
 
+def said_at(ov, words_edited):
+    """where a line starts: the first place (after `after` / `after_src`) its opening words are said in a row: 4 of them, else 3, else 2"""
+    norm = lambda w: re.sub(r"[^\w']", "", str(w).lower().replace("\u2019", "'")); toks = [norm(t) for t in ov["say"].split()]; ws = [norm(w["w"]) for w in words_edited]
+    key, lo = ("src", ov["after_src"]) if "after_src" in ov else ("start", ov.get("after", 0))
+    for n in (4, 3, 2):
+        if len(toks) < n: continue
+        for i in range(len(ws) - n + 1):
+            if words_edited[i].get(key, 0) >= lo and ws[i:i + n] == toks[:n]: return words_edited[i]["start"]
+    return None
+
+def typed_letters(ov, t0, fps, words_edited, k, dur=None, cps=28):
+    """For words typed as they are said: each word with the frame (from t0) every letter of it lands. At most `cps` letters a second."""
+    toks = str(ov.get("say", "")).split(); D = dur or 3.0 + 0.6 * len(toks)
+    ws = highlight_words({"text": ov["say"], **({"on_word": ov["on_word"]} if ov.get("on_word") else {})}, t0, D, fps, words_edited, k); last = 0
+    for j, o in enumerate(ws):
+        f0 = max(o["f"], last); n = len(o["w"]); nf = ws[j + 1]["f"] if j + 1 < len(ws) else f0 + n * fps / cps
+        step = min(fps / cps, max(0.0, nf - f0) / (n + 1)) if j + 1 < len(ws) else fps / cps
+        o["l"] = [int(round(f0 + q * step)) for q in range(n)]; last = o["l"][-1]
+    return ws
+
+def typing_wav(times, out_wav, seed=7):
+    """one soft key tap per letter (closer than 45 ms: one tap), each a little different in pitch, time and level so it is not a machine. Made here: a dull 35 ms knock with a breath of noise, no file needed."""
+    import array, math, wave, random
+    rnd = random.Random(seed); keep = []; sr = 48000; L = int(0.045 * sr)
+    for t in times:
+        if not keep or t - keep[-1] >= 0.045: keep.append(t)
+    buf = array.array("f", bytes(4 * (int((keep[-1] + 0.4) * sr) + L)))
+    for n, t in enumerate(keep):
+        g = 0.55 + 0.45 * rnd.random(); hz = rnd.uniform(215, 285); o = max(0, int((t + (rnd.uniform(-0.006, 0.006) if n else 0)) * sr)); low = 0.0
+        for q in range(L):
+            x = q / sr; low += 0.22 * (rnd.uniform(-1, 1) - low)
+            buf[o + q] += g * min(1.0, x / 0.0012) * (0.8 * math.sin(2 * math.pi * hz * x) * math.exp(-x / 0.009) + 1.1 * low * math.exp(-x / 0.005))
+    sc = 0.7 / (max(abs(x) for x in buf) or 1.0); pcm = array.array("h", (int(max(-32767.0, min(32767.0, x * sc * 32767))) for x in buf))
+    os.makedirs(os.path.dirname(out_wav), exist_ok=True); tmp = out_wav + ".tmp.wav"
+    with wave.open(tmp, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
+    os.replace(tmp, out_wav)
+
 def highlight_words(ov, t0, D, fps, words_edited, k):
     """For a `highlight` callout: each word of the text with the frame (from t0) it is said. Words are matched in order
     against the edited transcript inside the window; a word that is not found is spread evenly between its neighbours."""
@@ -580,11 +617,21 @@ def main():
                 ov.setdefault("dur", tail if tail > 0 else 4.0)
                 if "at" not in ov and "on_word" not in ov: ov["at"] = max(0.0, total0 + tail - ov["dur"])
         if ov["type"] == "endcard" and "at" not in ov and "on_word" not in ov: ov["at"] = max(0.0, total0 + tail - ov.get("dur", 2.0))
+        if ov["type"] == "scene" and ov.get("said") and ov.get("say") and ov.get("on_word") and "at" not in ov:      # the line itself, not the first place its opening word happens to be said
+            hit = said_at(ov, we0)
+            if hit is not None: ov["at"] = max(0.0, hit + ov.get("offset", 0.0))
         t0 = find_word_time(ov, we0, f"overlay {k}")
         if t0 is None: continue
+        if ov["type"] == "scene" and ov.get("said") and ov.get("say"):      # it stays until its line has been said and typed, then `said` seconds more
+            t0 = max(0.0, t0); c_in = max((c for c in CUTS if t0 < c <= t0 + 0.45), default=None)
+            if c_in is not None and any(w["start"] >= c_in - 0.05 and w["start"] < c_in + 0.5 for w in we0): t0 = c_in      # a cut just before the line: come in on it
+            t0 = grid(t0); ov["_typed"] = typed_letters(ov, t0, fps, we0, k); ov["dur"] = ov["_typed"][-1]["l"][-1] / fps + float(ov["said"])
         t0 = grid(t0); D = min(ov.get("dur", 3.0), total0 + tail - t0); nfr = frames(D)
         if nfr <= 0: print(f"WARN overlay {k}: no time left at {t0:.2f}s"); continue
         if ov.get("captions", True) is False: ov_caption_gaps.append((t0, t0 + D))
+        if ov.get("captions") == "above" and ov["type"] == "scene":      # the drawing carries the line: captions rest while it is said, then come back above the drawing
+            _tw = ov.get("_typed") or typed_letters(ov, t0, fps, we0, k, D); _ls = t0 + _tw[-1]["f"] / fps
+            _nx = next((w["start"] for w in we0 if w["start"] > _ls + 0.02), None); ov["_gap"] = t0 + D if _nx is None else max(t0, min(_nx - 0.02, t0 + D)); ov_caption_gaps.append((t0, ov["_gap"]))
         typ = ov["type"]
         if ov.get("skip"): print(f"overlay {k} {typ}: skipped (plan says skip)"); continue
         # fetch media that is not there yet (archive: yt-dlp section; stock: Pexels, skipped without a key); a shot that
@@ -1024,7 +1071,7 @@ def main():
     # ---- 5. overlays: on top of the speaker (mini reels, images, chips, gifs, arrows), behind the speaker (behind: true),
     #      on the STAGE above the speaker (archive / stock / screen clips, charts, cards, logo rows) or the full-frame end card.
     #      Chrome bakes the animation; frames are cached by the overlay spec, so a move or a retime renders nothing.
-    ov_cache = os.path.join(cache_root, "ov"); ov_rendered = ov_cached = 0; glass_map = {}
+    cap_lifts = []; ov_cache = os.path.join(cache_root, "ov"); ov_rendered = ov_cached = 0; glass_map = {}
     RENDERER_SIG = hashlib.sha1(open(os.path.join(SCRIPTS, "render_overlay.mjs"), "rb").read()).hexdigest()[:12]
     for ov in overlays:
         t0, nfr, D, k = ov["_t0"], ov["_nfr"], ov["_D"], ov["_k"]; typ = ov["type"]
@@ -1061,7 +1108,9 @@ def main():
             continue
         if typ == "scene":        # the drawing inside a Move: html and css, no program in it (scripts/render_scene.mjs)
             ws_ = highlight_words({"text": ov.get("say", ""), **({"on_word": ov["on_word"]} if ov.get("on_word") else {})}, t0, D, fps, we0, k) if ov.get("say") and re.search(r"--at\b", ov.get("css", "")) else []
-            spec = {"width": W, "height": H, "fps": fps, "frames": nfr, "html": ov.get("html", ""), "css": ov.get("css", ""), "vars": ov.get("vars") or {"accent": BRAND.get("color"), "font": BRAND.get("font")}, "words": ws_, "pictures": ov.get("pictures", {})}
+            tw_ = ov.get("_typed") or (typed_letters(ov, t0, fps, we0, k, D) if ov.get("say") and (ov.get("typing") or re.search(r"--t\b", ov.get("css", ""))) else None)
+            if tw_: ws_ = tw_
+            spec = {"width": W, "height": H, "fps": fps, "frames": nfr, "html": ov.get("html", ""), "css": ov.get("css", ""), "vars": ov.get("vars") or {"accent": BRAND.get("color"), "font": BRAND.get("font")}, "words": ws_, "pictures": ov.get("pictures", {}), **({"room": 0} if tw_ and nfr - tw_[-1]["l"][-1] < 0.4 * fps else {})}
             odir = os.path.join(ov_cache, h("ov", [spec, hashlib.sha1(open(os.path.join(SCRIPTS, "render_scene.mjs"), "rb").read()).hexdigest()[:12], [fsig(x) for x in spec["pictures"].values()]])); fdir = os.path.join(odir, "frames")
             if not dry and done(odir): ov_cached += 1
             elif not dry:
@@ -1075,7 +1124,17 @@ def main():
                 mark(odir); ov_rendered += 1
             idx = add_short(fdir, t0); short_clip(idx, f"ov{k}", t0, nfr)
             if ov.get("behind"): behind.append(f"[ov{k}]"); behind_frames.update(range(frames(t0), frames(t0) + nfr))
-            else: front.append(f"[ov{k}]"); front_info[f"[ov{k}]"] = {"k": k, "typ": typ, "fdir": fdir, "t0": t0, "nfr": nfr, "place": "full", "ov": ov}
+            else: front.append(f"[ov{k}]"); front_info[f"[ov{k}]"] = {"k": k, "typ": typ, "fdir": fdir, "t0": t0, "nfr": nfr, "place": ov["place"], "ov": ov}
+            if ov.get("_gap") is not None and ov["_gap"] < t0 + D - 0.02 and not dry and os.path.exists(os.path.join(odir, "layout.json")):
+                _b = json.load(open(os.path.join(odir, "layout.json"))); cap_lifts.append((ov["_gap"], t0 + D, f"[ov{k}]", (_b["left"], _b["top"], _b["right"], _b["bottom"])))
+            if tw_ and P.get("sfx", True):
+                lt = [round(x / fps, 4) for o in tw_ for x in o["l"] if x < nfr]
+                def keys(times, t, gain):
+                    wv = os.path.join(cache_root, "typing", h("typing 2", times) + ".wav")
+                    if not dry and not os.path.exists(wv): typing_wav(times, wv)
+                    sfx_events.append((t, wv[:-4], gain))
+                if ov.get("typing") and lt: keys([round(x - lt[0], 4) for x in lt], t0 + lt[0], float(ov["typing"]))
+                if ov.get("click") and spec.get("room") != 0: keys([0.0], t0 + D - float(ov["click"]), 0.26)
             print(f"overlay {k} scene at {t0:.2f}s for {D:.2f}s{' behind the speaker' if ov.get('behind') else ''}")
             if ov.get("sfx") and P.get("sfx", True): sfx_events.append((t0, ov["sfx"], ov.get("sfx_gain", sgain(ov["sfx"]))))
             continue
@@ -1291,7 +1350,7 @@ def main():
                 U = union(b[0] for b in it["boxes"]); V = union(b[1] for b in it["boxes"])
                 faces = [fcm.with_margin(track[i], margin) for i in it["idxs"] if track.get(i)]
                 t0w, t1w = it["t0"], it["t0"] + it["nfr"] / fps
-                if any(cap_shown(i / fps) for i in it["idxs"]):
+                if ov.get("captions") != "above" and any(cap_shown(i / fps) for i in it["idxs"]):
                     bands = [(min(limit, H - cap_mv - cap_h - 28), None)]   # 28 px: handwriting ascenders and the boil reach a little above the estimated line
                     mv_low = int(round(H - limit))       # captions as low as the readable limit allows
                     if mv_low < cap_mv: bands.append((min(limit, H - mv_low - cap_h - 28), (t0w, t1w, mv_low)))
@@ -1426,6 +1485,7 @@ def main():
         if engine != "png" and (boil or cap.get("png", {}).get("box")):   # boil drawings and boxes exist only in the Chrome PNG engine
             if engine == "ass": print("captions: boil / box need the PNG engine; using it instead of libass")
             engine = "png"
+        if cap_lifts: engine = "png"      # captions that move above a drawing for a moment: only the Chrome engine places each one
         if engine == "auto": engine = "ass" if has_filter("ass") else "png"
         if engine == "ass":
             f.append(f"[{cur}]ass={stem}.captions.ass[vcap]"); cur = "vcap"
@@ -1457,6 +1517,13 @@ def main():
                     for a, b, mb in spans:
                         if a <= mid < b: e["mb"] = mb; moved += 1; break
                 print(f"captions: {moved} caption(s) moved by a segment's caption_margin_v ({', '.join(f'{a:.2f}-{b:.2f}s -> {mb}' for a, b, mb in spans)})")
+            for a_, b_, lab_, box_ in cap_lifts:
+                if FC and lab_ in fc_moves: box_ = fcm.transform_box(box_, fc_moves[lab_])   # the face check moved the drawing: follow it
+                mb_l = int(round(H - box_[1] + 18)); prev = None
+                for e in evs:   # a caption still up when the drawing leaves stays where it is until it is done
+                    if a_ <= (e["start"] + e["end"]) / 2 < b_ or (prev is not None and e["words"] == prev["words"] and e["start"] - prev["end"] < 0.02): e["mb"] = mb_l; prev = e
+                    else: prev = None
+                print(f"captions: {a_:.2f}-{b_:.2f}s above the drawing (bottom at {H - mb_l} px)")
             if FC:   # face check: captions under an overlay that had to move down go lower with it; a caption that would sit on the chin moves below it
                 moved_c = 0
                 for e in evs:
@@ -1550,11 +1617,11 @@ def main():
                 except Exception as e: print(f"WARN sfx {fname}: {e}"); continue
             else: wav = os.path.join(sdir, f"{fname}.wav")
             if not os.path.exists(wav): print(f"WARN sfx '{fname}' not found in {sdir}"); continue
-            cues["events"].append({"t": round(ts, 3), "kind": str(name).split(":")[-1], "id": f"{name}" + (f" -> {fname}" if fname != name else "")})
+            name = "typing" if os.path.isabs(str(name)) else name; cues["events"].append({"t": round(ts, 3), "kind": str(name).split(":")[-1], "id": f"{name}" + (f" -> {fname}" if fname != name else "")})
             ai = add_input("-i", wav); ms = max(0, int(round(ts * 1000 - sfx_lead_ms(wav))))   # the sound's ONSET on the cue, not the file start
             f.append(f"[{ai}:a]aformat=sample_rates=48000:channel_layouts=stereo,adelay={ms}|{ms},volume={gain * SFX_SCALE:.4f}[sfx{n}]"); extra.append(f"[sfx{n}]")
         if extra:
-            print(f"sfx: {len(extra)} sounds " + ", ".join(f"{name}@{ts:.2f}" for ts, name, g in sfx_events))
+            print(f"sfx: {len(extra)} sounds " + ", ".join(f"{'typing' if os.path.isabs(str(name)) else name}@{ts:.2f}" for ts, name, g in sfx_events))
             cpath = os.path.splitext(out)[0] + ".cues.json"; os.makedirs(outdir, exist_ok=True); json.dump(cues, open(cpath, "w"), indent=1); print(f"cues: {cpath}")
     # music bed: {"file", "gain" 0.09 (-21 dB; a bed, never a competitor), "start" (source seconds), "fade_in" 1.0, "fade_out" 2.5, "duck" true}
     # duck = sidechain on the voice (pulls the bed ~6 dB further down while speech is present, back up in the gaps)
